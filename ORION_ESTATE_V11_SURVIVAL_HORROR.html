@@ -1,0 +1,1485 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ORION ESTATE | V11 · SURVIVAL HORROR EDITION</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;overscroll-behavior:none}
+  body{font-family:Arial,sans-serif;color:#f4eee2;touch-action:none;-webkit-user-select:none;user-select:none}
+  canvas{position:fixed;inset:0;display:block;width:100vw;height:100dvh;touch-action:none;z-index:0}
+  #hud{position:fixed;left:18px;top:16px;z-index:2;background:#10151dcc;border:1px solid #b99b6b88;
+       padding:12px 15px;border-radius:10px;line-height:1.55;font-size:13px;pointer-events:none}
+  #hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2;
+        background:#10151ddd;border:1px solid #b99b6b99;border-radius:9px;padding:10px 16px;
+        font-size:14px;min-width:180px;text-align:center;pointer-events:none}
+  #start{position:fixed;inset:0;display:grid;place-items:center;z-index:5;background:#080b10dd}
+  #panel{max-width:440px;margin:20px;padding:28px;background:#18202a;border:1px solid #b99b6b;
+         border-radius:14px;text-align:center;box-shadow:0 20px 80px #0009}
+  #panel h1{letter-spacing:4px;margin:0 0 8px;color:#e4c994}
+  #panel p{color:#d5d1c9;line-height:1.55}
+  button{background:#b99b6b;color:#17130d;border:0;border-radius:8px;padding:12px 22px;
+         font-weight:bold;cursor:pointer;font-size:15px}
+  #crosshair{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;
+             background:#fff;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
+  #inventory{position:fixed;right:16px;top:16px;z-index:3;width:220px;background:#10151ddd;
+             border:1px solid #b99b6b99;border-radius:10px;padding:12px}
+  #inventory h3{margin:0 0 9px;color:#e4c994;font-size:14px;letter-spacing:1px}
+  #slots{display:grid;gap:6px}
+  .slot{width:100%;text-align:left;padding:8px 9px;background:#27313b;color:#eee8dc;
+        border:1px solid #64707a;border-radius:6px;font-size:12px}
+  .slot.selected{border:1px solid #e4c994;background:#4b4436}
+  #itemInfo{font-size:11px;color:#c9c1b3;line-height:1.4;margin-top:8px;min-height:30px}
+  .modal{position:fixed;inset:0;display:none;place-items:center;background:#05080dcc;z-index:8}
+  .modalCard{width:min(340px,calc(100% - 40px));padding:22px;background:#18202a;
+             border:1px solid #b99b6b;border-radius:12px;text-align:center}
+  .modalCard h2{color:#e4c994;margin-top:0}
+  .modalCard input{width:80%;padding:11px;margin:8px 0 14px;background:#0e141a;color:white;
+                   border:1px solid #8b795d;border-radius:7px;text-align:center;font-size:20px;letter-spacing:5px}
+  #result{color:#f0d8a8;min-height:20px;font-size:13px}
+  #dayPanel{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9;display:none;
+            width:min(360px,calc(100% - 40px));padding:22px;background:#18202af2;
+            border:1px solid #b99b6b;border-radius:12px;text-align:center;box-shadow:0 18px 70px #000b}
+  #dayPanel h2{color:#e4c994;margin:0 0 8px}
+  #dayPanel p{color:#ddd4c4;line-height:1.5}
+  #dayLabel{color:#e4c994;font-weight:bold}
+  #saveStatus{position:fixed;right:16px;bottom:18px;z-index:3;background:#10151ddd;
+             border:1px solid #b99b6b88;border-radius:8px;padding:8px 11px;font-size:12px}
+  #puzzleModal{position:fixed;inset:0;display:none;place-items:center;background:#05080dee;z-index:12}
+  #puzzleCard{width:min(620px,calc(100% - 28px));padding:20px;background:#18202a;
+              border:1px solid #b99b6b;border-radius:14px;box-shadow:0 18px 70px #000b}
+  #puzzleCard h2{margin:0 0 6px;text-align:center;color:#e4c994}
+  #puzzleCard p{margin:6px 0 14px;text-align:center;color:#d5d1c9;font-size:13px}
+  #puzzleGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .puzzleSlot{aspect-ratio:1.45;border:1px dashed #b99b6b;background:#27313b;color:#e8dfce;
+              border-radius:7px;display:grid;place-items:center;padding:4px;font-size:11px;
+              background-size:300% 200%;background-repeat:no-repeat}
+  .puzzleSlot.done{border:2px solid #c5a66f}
+  #puzzlePieces{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:14px 0}
+  .pieceBtn{background:#34404b;color:#f3ead9;border:1px solid #8c795c;padding:9px 11px;font-size:12px}
+  .pieceBtn.chosen{outline:2px solid #e4c994;background:#66563c}
+  #puzzleStatus{text-align:center;color:#f0d8a8;min-height:20px;font-size:13px}
+  #menuButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  #menuButtons button{padding:10px 8px}
+  #menuButtons button:disabled{opacity:.4;cursor:not-allowed}
+
+  #panel{width:min(520px,calc(100% - 36px));max-height:88vh;overflow:auto}
+  #menuButtons{grid-template-columns:1fr;max-width:340px;margin:18px auto 0}
+  #menuButtons button,.menuAction{width:100%;box-sizing:border-box}
+  .menuSub{display:grid;gap:10px;text-align:left;margin-top:14px}
+  .menuSub label{display:grid;gap:6px;color:#e4d9c6;font-size:13px}
+  .menuSub select,.menuSub input[type=range]{width:100%;box-sizing:border-box}
+  .menuSub select{padding:10px;background:#101820;color:#f4eee2;border:1px solid #8b795d;border-radius:7px}
+  .menuRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+  .menuRow button{flex:1;min-width:120px}
+  .menuNote{font-size:12px;color:#c9c1b3;min-height:18px}
+  #grandpaState{color:#d8c8aa}
+
+  /* Responsive safe-area layout */
+  #hud{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));max-width:min(310px,48vw);box-sizing:border-box}
+  #inventory{right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));max-height:42dvh;overflow:auto;box-sizing:border-box}
+  #hint{bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 32px);box-sizing:border-box}
+  #saveStatus{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}
+  #panel{box-sizing:border-box;width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+  #puzzleCard{box-sizing:border-box;max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+  .modalCard{box-sizing:border-box;max-height:calc(100dvh - 24px);overflow:auto}
+  #touchControls{display:none;position:fixed;inset:0;z-index:6;pointer-events:none;touch-action:none}
+  #lookPad{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:auto;touch-action:none;background:transparent}
+  #stickBase{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;border:2px solid #e4c99488;background:#10151d66;pointer-events:auto;touch-action:none}
+  #stickKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#d6bd91bb;border:2px solid #f4e5c7;box-shadow:0 3px 14px #0008;pointer-events:none}
+  #touchButtons{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,66px);gap:9px;pointer-events:auto}
+  #touchButtons button{width:66px;height:58px;padding:5px;font-size:12px;border-radius:16px;background:#18202add;color:#f5e9d5;border:1px solid #d7bd8b;touch-action:none;user-select:none;-webkit-user-select:none}
+  #touchButtons button.active{background:#b99b6b;color:#17130d;transform:scale(.96)}
+  body.touch-mode #touchControls{display:block}
+  body.touch-mode #crosshair{display:none}
+  body.touch-mode #hint{bottom:calc(164px + env(safe-area-inset-bottom));font-size:12px}
+  body.touch-mode #inventory{top:max(8px,env(safe-area-inset-top));bottom:auto;right:max(8px,env(safe-area-inset-right));width:min(190px,43vw);max-height:28dvh}
+  body.touch-mode #hud{font-size:11px;padding:8px 10px;max-width:48vw}
+  @media (max-width:700px){
+    #panel{padding:18px 16px;margin:10px}
+    #panel h1{font-size:23px;letter-spacing:3px}
+    #menuButtons{gap:7px}
+    #menuButtons button{padding:11px 8px;font-size:14px}
+    #puzzleCard{padding:12px;width:calc(100vw - 16px)}
+    #puzzleCard p{font-size:11px}
+    .puzzleSlot{font-size:9px;min-height:44px}
+    #puzzlePieces{gap:5px;margin:9px 0}
+    .pieceBtn{padding:8px;font-size:10px}
+    #dayPanel{top:50%;transform:translate(-50%,-50%);width:calc(100vw - 28px);box-sizing:border-box}
+    #saveStatus{display:none}
+  }
+  @media (orientation:landscape) and (max-height:520px){
+    #stickBase{width:104px;height:104px;bottom:12px}
+    #stickKnob{width:44px;height:44px;margin:-22px}
+    #touchButtons{grid-template-columns:repeat(2,58px);gap:6px;bottom:10px}
+    #touchButtons button{width:58px;height:48px;font-size:10px}
+    body.touch-mode #hint{bottom:120px}
+    body.touch-mode #inventory{bottom:120px}
+  }
+
+</style>
+</head>
+<body>
+<div id="hud"><b>ORION ESTATE</b><br><span id="floor">Kat: Zemin</span><br><span id="dayLabel">Gün: 1 / 5</span><br><span id="grannyState">Granny: Devriye</span><br><span id="grandpaState" style="display:none">Grandpa: Devriye</span><br><span id="photoCounter">Fotoğraf: 0 / 6</span><br>WASD: Hareket · Fare: Bakış<br>F: Fener · E: Etkileşim · I: Envanter · K: Kayıt · ESC: Menü</div>
+<div id="crosshair"></div><div id="hint">Başlamak için ekrana tıkla</div>
+<div id="inventory" style="display:block"><h3>ENVANTER · I</h3><div id="slots"><span style="font-size:12px;color:#c9c1b3">Henüz eşya yok.</span></div><div id="itemInfo">Topladığın eşyalar burada görünür.</div></div>
+<div id="keypad" class="modal"><div class="modalCard"><h2>ŞİFRE PANELİ</h2><p>Bahçe kapısının dört haneli kodunu gir.</p><input id="codeInput" maxlength="4" inputmode="numeric" placeholder="••••"><br><button id="submitCode">KODU DENE</button> <button id="closeCode" style="background:#59616a;color:white">KAPAT</button><div id="result"></div></div></div>
+<div id="win" class="modal"><div class="modalCard"><h2 id="winTitle">KAÇIŞ BAŞARILI</h2><p id="winMessage">İki kilidi de açtın ve ORION ESTATE'ten çıktın.</p><button id="winClose">DEVAM ET</button></div></div>
+<div id="dayPanel"><h2 id="dayTitle">YAKALANDIN</h2><p id="dayMessage">Yeni gün başlıyor...</p><button id="dayContinue">DEVAM ET</button></div>
+<div id="puzzleModal"><div id="puzzleCard"><h2>ESKİ AİLE FOTOĞRAFI</h2>
+<p>Topladığın altı parçayı doğru konumlarına yerleştir. Bir parçayı seç, sonra ait olduğu yuvaya tıkla.</p>
+<div id="puzzleGrid"></div><div id="puzzlePieces"></div><div id="puzzleStatus">Fotoğrafı tamamla ve 6. Gün'ün kilidini aç.</div>
+<div style="text-align:center;margin-top:10px"><button id="closePuzzle" style="background:#59616a;color:white">KAPAT</button></div></div></div>
+<div id="saveStatus">K: Hızlı kaydet</div>
+<div id="touchControls" aria-label="Dokunmatik kontroller">
+  <div id="lookPad" aria-label="Kamerayı sürükleyerek döndür"></div>
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <div id="touchButtons">
+    <button id="touchInteract">ETKİLEŞİM</button><button id="touchFlash">FENER</button>
+    <button id="touchRun">KOŞ</button><button id="touchMenu">MENÜ</button>
+  </div>
+</div>
+<div id="start"><div id="panel">
+<h1>ORION ESTATE</h1>
+<p id="menuDescription">Malikâneden kaç. Aile fotoğrafının sırrını çöz. Her kararın önemli.</p>
+<div id="menuButtons">
+<button id="newGame">NEW GAME</button>
+<button id="continueGame">LOAD GAME</button>
+<button id="optionsMenu">OPTIONS</button>
+<button id="characterMenu">KARAKTER SEÇİMİ</button>
+<button id="saveGameMenu">SAVE GAME</button>
+<button id="play">RESUME / OYUNA DÖN</button>
+<button id="exitMenu">EXIT</button>
+</div>
+<div id="menuSub" class="menuSub" style="display:none"></div>
+<div class="menuRow" id="menuFooter" style="display:none"><button id="menuBack" style="background:#59616a;color:white">GERİ</button><button id="menuConfirm">KAYDET</button></div>
+<div class="menuNote" id="menuNote"></div>
+</div></div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9ca9b0);
+scene.fog = new THREE.Fog(0x9ca9b0, 38, 105);
+
+const camera = new THREE.PerspectiveCamera(72, innerWidth/innerHeight, 0.1, 180);
+camera.rotation.order = 'YXZ';
+camera.position.set(0,1.7,0);
+
+const renderer = new THREE.WebGLRenderer({antialias:!(navigator.maxTouchPoints>0),powerPreference:'high-performance',alpha:false});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,navigator.maxTouchPoints>0?1.35:1.7));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0xe7efff,0x514438,1.45); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe4bd,2.0);
+sun.position.set(-22,35,18); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-38; sun.shadow.camera.right=38;
+sun.shadow.camera.top=38; sun.shadow.camera.bottom=-38;
+scene.add(sun);
+
+const mats = {};
+const flickerLights=[];
+function mat(name,color,rough=.8,metal=0){
+  if(!mats[name]) mats[name]=new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+  return mats[name];
+}
+const plaster=mat('plaster',0xd9cfbd), trim=mat('trim',0x55402f), darkWood=mat('wood',0x382316),
+      wood=mat('wood2',0x79502f), gold=mat('gold',0xc09a55,.32,.68), stone=mat('stone',0x77756e),
+      marble=mat('marble',0xc9c4b8,.3), fabric=mat('fabric',0x465b68), cream=mat('cream',0xe4d5b9),
+      green=mat('green',0x334b39), burgundy=mat('burgundy',0x653c42), teal=mat('teal',0x426b68),
+      navy=mat('navy',0x303d55), terracotta=mat('terracotta',0x9a6248), wallpaper=mat('wallpaper',0xb6a28a),
+      glass= new THREE.MeshStandardMaterial({color:0x9bc4d1,roughness:.15,metalness:.15,transparent:true,opacity:.42});
+
+// V11 SURVIVAL-HORROR ART PASS: procedural materials, layered architectural detail.
+function makePatternTexture(kind,base,accent){
+  const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
+  g.fillStyle=base;g.fillRect(0,0,256,256);
+  if(kind==='wood'){
+    for(let i=0;i<90;i++){const y=(i*37)%256;g.strokeStyle=i%4===0?accent:'rgba(15,8,4,.16)';g.globalAlpha=.22+(i%5)*.045;g.lineWidth=i%7===0?2:1;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(70,y-8,150,y+8,256,y-3);g.stroke();}
+    for(let i=0;i<9;i++){g.strokeStyle='rgba(20,10,5,.2)';g.beginPath();g.ellipse((i*71)%256,(i*43)%256,12,4,0,0,Math.PI*2);g.stroke();}
+  }else if(kind==='wall'){
+    g.strokeStyle=accent;g.globalAlpha=.25;g.lineWidth=2;
+    for(let y=0;y<256;y+=32)for(let x=0;x<256;x+=32){g.beginPath();g.moveTo(x+16,y+2);g.bezierCurveTo(x+34,y+18,x+1,y+18,x+16,y+30);g.stroke();g.beginPath();g.arc(x+16,y+16,7,0,Math.PI*2);g.stroke();}
+  }else if(kind==='rug'){
+    g.strokeStyle=accent;g.lineWidth=5;g.strokeRect(12,12,232,232);g.lineWidth=2;g.strokeRect(22,22,212,212);
+    for(let i=0;i<8;i++){g.beginPath();g.moveTo(32+i*27,32);g.lineTo(128,128);g.lineTo(32+i*27,224);g.stroke();g.beginPath();g.moveTo(224,32+i*27);g.lineTo(128,128);g.lineTo(32,32+i*27);g.stroke();}
+  }
+  g.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const woodGrain=makePatternTexture('wood','#68452f','#c49a68');
+const darkGrain=makePatternTexture('wood','#302016','#8d6746');
+const wallpaperPattern=makePatternTexture('wall','#9c8770','#ead5ad');
+const rugPattern=makePatternTexture('rug','#633b42','#d0ad73');
+wood.map=woodGrain;wood.needsUpdate=true;darkWood.map=darkGrain;darkWood.needsUpdate=true;
+wallpaper.map=wallpaperPattern;wallpaper.needsUpdate=true;
+const velvetBurgundy=mat('velvetBurgundy',0x542e39,.94), agedBrass=mat('agedBrass',0x987342,.34,.72);
+const colliders=[];
+const wallColliders=[];
+const interactables=[];
+const tempV=new THREE.Vector3();
+
+function box(parent,x,y,z,w,h,d,material,bevel=0){
+  let geo;
+  const b=Math.max(0,Math.min(bevel,Math.min(w,h,d)*.22));
+  if(b>.005){
+    const shape=new THREE.Shape();
+    shape.moveTo(-w/2+b,-h/2+b);shape.lineTo(w/2-b,-h/2+b);
+    shape.lineTo(w/2-b,h/2-b);shape.lineTo(-w/2+b,h/2-b);shape.closePath();
+    geo=new THREE.ExtrudeGeometry(shape,{depth:d-2*b,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:b,bevelThickness:b,curveSegments:1});
+    geo.translate(0,0,-d/2);
+  }else geo=new THREE.BoxGeometry(w,h,d);
+  const mesh=new THREE.Mesh(geo,material); mesh.position.set(x,y,z);
+  mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+}
+function cylinder(parent,x,y,z,r1,r2,h,material,segments=12){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);
+  m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
+}
+function sphere(parent,x,y,z,r,material,sx=12,sy=8){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,sx,sy),material);
+  m.position.set(x,y,z); m.castShadow=true; parent.add(m); return m;
+}
+function wall(x,y,z,w,h,d,material=plaster,collision=true){
+  box(scene,x,y,z,w,h,d,material);
+  if(collision){const c={minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:y-h/2,maxY:y+h/2};colliders.push(c);wallColliders.push(c);}
+}
+function floorTile(x,y,z,w,d,material){
+  box(scene,x,y,z,w,.22,d,material);
+}
+function addTrim(x,y,z,w,h,d){
+  box(scene,x,y,z,w,h,d,trim);
+}
+function addDoor(x,z,y,side,roomName,width=1.4){
+  // Heavy walnut door with raised panels, brass hardware and an architectural architrave.
+  const pivot=new THREE.Group(); pivot.position.set(x-side*width/2,y,z); scene.add(pivot);
+  const cx=side*width/2;
+  const leaf=box(pivot,cx,1.08,0,width,2.16,.16,darkWood,.045);
+  box(pivot,cx,1.08,.092,width-.16,2.00,.035,wood,.025);
+  for(const yy of [.58,1.55]){
+    box(pivot,cx,yy,.12,width*.72,.70,.045,darkWood,.035);
+    box(pivot,cx,yy,.148,width*.61,.58,.025,wood,.025);
+    box(pivot,cx,yy,.166,width*.48,.45,.018,mat('doorInset'+roomName,0x68462e),.018);
+  }
+  // Decorative carved diamond and brass studs.
+  const diamond=new THREE.Mesh(new THREE.OctahedronGeometry(.105),gold);diamond.position.set(cx,1.08,.19);diamond.rotation.z=Math.PI/4;pivot.add(diamond);
+  for(const yy of [.25,1.95]) for(const xx of [-1,1]){
+    const stud=sphere(pivot,cx+xx*(width*.39),yy,.19,.035,gold,8,6);
+  }
+  // Handle and three visible hinges.
+  sphere(pivot,cx+side*(width*.34),1.05,.22,.075,gold,12,8);
+  cylinder(pivot,cx+side*(width*.34),1.05,.23,.035,.035,.12,gold,10).rotation.x=Math.PI/2;
+  for(const yy of [.28,1.05,1.88]){
+    box(pivot,cx-side*(width*.46),yy,.105,.09,.22,.035,gold,.012);
+  }
+  // Fixed carved frame and semicircular arch around the opening.
+  const frameMat=mat('frame_'+roomName,0x5a3825);
+  box(scene,x-width/2-.13,y+1.05,z,.17,2.22,.28,frameMat,.025);
+  box(scene,x+width/2+.13,y+1.05,z,.17,2.22,.28,frameMat,.025);
+  box(scene,x,y+2.18,z,width+.48,.18,.30,gold,.025);
+  const arch=new THREE.Mesh(new THREE.TorusGeometry(width/2+.16,.085,10,28,Math.PI),gold);
+  arch.position.set(x,y+2.12,z);scene.add(arch);
+  for(const xx of [-1,1]){
+    const cap=cylinder(scene,x+xx*(width/2+.13),y+2.28,z,.14,.14,.12,gold,12);
+  }
+  // Carved rosette, vertical fluting and a second brass border make doors read as crafted objects.
+  const crest=sphere(scene,x,y+2.42,z,.17,agedBrass,12,8);crest.scale.set(1.0,.72,.35);
+  const crestCore=new THREE.Mesh(new THREE.OctahedronGeometry(.105),gold);crestCore.position.set(x,y+2.43,z+.11);scene.add(crestCore);
+  for(const xx of [-1,1]){
+    box(pivot,cx+xx*(width*.43),1.08,.205,.035,1.72,.025,agedBrass,.008);
+    for(const yy of [.42,1.72])sphere(pivot,cx+xx*(width*.43),yy,.23,.035,gold,8,6);
+  }
+  const item={kind:'door',name:roomName,position:new THREE.Vector3(x,y+1,z),pivot,open:false,x,z,y,side,width};
+  interactables.push(item);
+}
+function makeBed(x,z,y,variant=0){
+  const g=new THREE.Group(); g.position.set(x,y,z); scene.add(g);
+  const frameMat=variant%2?darkWood:wood;
+  box(g,0,.45,0,2.35,.48,3.0,frameMat,.055);
+  box(g,0,.72,0,2.16,.22,2.72,cream);
+  box(g,0,.91,-.48,2.08,.28,1.65,fabric);
+  box(g,0,1.03,.66,2.12,.20,.82,cream);
+  for(const xx of [-.92,.92]) for(const zz of [-1.18,1.18]) cylinder(g,xx,.2,zz,.11,.13,.4,frameMat,8);
+  // carved headboard with finials
+  box(g,0,1.18,-1.48,2.45,1.55,.18,frameMat);
+  box(g,0,1.16,-1.37,1.95,1.12,.07,gold);
+  for(const xx of [-1.12,1.12]){cylinder(g,xx,1.95,-1.48,.10,.07,.42,gold,10);sphere(g,xx,2.18,-1.48,.12,gold);}
+  colliders.push({minX:x-1.25,maxX:x+1.25,minZ:z-1.65,maxZ:z+1.65,minY:y,maxY:y+2.3});
+}
+function makeWardrobe(x,z,y){
+  const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+  box(g,0,1.45,0,2.05,2.9,.82,darkWood,.065);
+  box(g,0,1.48,.44,1.86,2.62,.10,wood);
+  for(const xx of [-.45,.45]){
+    box(g,xx,1.5,.51,.78,2.34,.035,darkWood);
+    box(g,xx,1.5,.535,.64,2.16,.025,wood);
+    box(g,xx+.28,1.48,.57,.045,.16,.05,gold);
+  }
+  box(g,0,2.98,0,2.22,.16,1.0,gold);
+  box(g,0,.12,0,2.2,.24,.96,darkWood);
+  colliders.push({minX:x-1.15,maxX:x+1.15,minZ:z-.6,maxZ:z+.6,minY:y,maxY:y+3.1});
+}
+function makeTable(x,z,y){
+  const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+  box(g,0,1.05,0,1.75,.18,1.18,wood,.045);
+  box(g,0,1.17,0,1.88,.08,1.30,gold);
+  for(const xx of [-.72,.72]) for(const zz of [-.43,.43]){
+    const leg=cylinder(g,xx,.52,zz,.09,.13,1.0,darkWood,8);
+    cylinder(g,xx,.12,zz,.15,.15,.12,gold,8);
+  }
+  box(g,0,1.22,0,1.5,.05,1.0,marble);
+  colliders.push({minX:x-1,maxX:x+1,minZ:z-.75,maxZ:z+.75,minY:y,maxY:y+1.4});
+}
+function makeChair(x,z,y,angle=0){
+  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=angle;scene.add(g);
+  box(g,0,.62,0,.95,.20,.9,wood);
+  box(g,0,1.22,-.34,.95,1.12,.16,darkWood);
+  box(g,0,.78,0,.78,.14,.72,fabric);
+  for(const xx of [-.37,.37]) for(const zz of [-.32,.32]) cylinder(g,xx,.29,zz,.055,.075,.55,darkWood,8);
+  box(g,-.52,.85,0,.14,.18,.9,gold);box(g,.52,.85,0,.14,.18,.9,gold);
+}
+function makeSofa(x,z,y,angle=0){
+  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=angle;scene.add(g);
+  box(g,0,.52,0,2.9,.62,1.15,darkWood,.07);
+  box(g,0,.9,-.42,2.85,1.0,.28,wood);
+  box(g,0,.88,.04,2.62,.34,.94,fabric);
+  for(const xx of [-1.12,1.12]){box(g,xx,.9,.02,.34,.7,1.0,cream);box(g,xx,1.25,-.42,.34,.18,.28,gold);}
+  for(const xx of [-1.18,1.18]) for(const zz of [-.38,.38]) cylinder(g,xx,.19,zz,.08,.1,.34,darkWood,8);
+}
+function makeLamp(x,z,y){
+  const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+  cylinder(g,0,1.2,0,.10,.16,2.4,gold,12);
+  cylinder(g,0,2.43,0,.42,.16,.42,cream,12);
+  sphere(g,0,2.18,0,.18,mat('bulb',0xffe4a3,0.3),12,8);
+  const light=new THREE.PointLight(0xffd89a,24,9,2);light.position.set(x,y+2.1,z);scene.add(light);flickerLights.push({light,base:24,phase:x*.13+z*.07});
+}
+function makePlant(x,z,y,scale=1){
+  const g=new THREE.Group();g.position.set(x,y,z);g.scale.setScalar(scale);scene.add(g);
+  cylinder(g,0,.35,0,.38,.48,.7,mat('pot',0x8b6546),12);
+  cylinder(g,0,.72,0,.48,.38,.12,gold,12);
+  for(let i=0;i<7;i++){const a=i*Math.PI*2/7;sphere(g,Math.cos(a)*.28,1.15+(i%2)*.18,Math.sin(a)*.28,.32,green);}
+  sphere(g,0,1.42,0,.38,green);
+}
+function roomDecor(cx,cz,y,index){
+  // Each room has a different arrangement, but shares a coherent furnishing language.
+  if(index%3===0){makeBed(cx-1.15,cz+1.0,y,index);makeWardrobe(cx+2.1,cz-2.4,y);makeTable(cx+1.6,cz+2.8,y);makeChair(cx-.8,cz+3.2,y,.3);}
+  else if(index%3===1){makeSofa(cx,cz+1.8,y,index*.2);makeTable(cx,cz-.8,y);makeChair(cx-2.1,cz-2.6,y,.4);makePlant(cx+2.2,cz-3.1,y,.8);}
+  else {makeBed(cx+1.0,cz+1.2,y,index);makeTable(cx-1.8,cz-2.6,y);makeChair(cx+1.8,cz-2.8,y,1);makeWardrobe(cx-2.0,cz+3.1,y);}
+  makeLamp(cx-2.1,cz-3.3,y);
+}
+function createFloor(level){
+  const y=level*3.8, floorMat=level?mat('upperfloor',0x62584d):mat('lowerfloor',0x88765e);
+  const roomPalette=[0xd9c8b1,0xc9d0c4,0xd4c0ad,0xb8c5c6,0xd8d0b9,0xc9b7b0,0xc4c8d2,0xd7c7a8,0xb9c7b5,0xd2c3b5];
+  // Main corridor and 5 rooms on each side: 10 rooms per floor.
+  floorTile(0,y-.12,0,30,3.3,marble);
+  for(let i=0;i<5;i++){
+    const cx=-12+i*6;
+    for(const side of [-1,1]){
+      const cz=side*6.9;
+      const roomIndex=level*10+i*2+(side===1?2:1);
+      const roomWall=mat('roomWall_'+roomIndex,roomPalette[roomIndex%roomPalette.length]);
+      floorTile(cx,y-.12,cz,5.85,10.2,floorMat);
+      // room perimeter and side partitions
+      if(cx===0 && side===1){
+        // Split the front facade around a visible, usable main entrance.
+        wall(cx-2.025,y+1.55,side*12.0,1.95,3.1,.25,roomWall);
+        wall(cx+2.025,y+1.55,side*12.0,1.95,3.1,.25,roomWall);
+        wall(cx,y+2.85,side*12.0,2.1,.5,.25,plaster);
+      }else{
+        wall(cx,y+1.55,side*12.0,5.85,3.1,.25,roomWall);
+      }
+      wall(cx-3,y+1.55,side*6.9,.25,3.1,10.2,roomWall);
+      wall(cx+3,y+1.55,side*6.9,.25,3.1,10.2,roomWall);
+      // corridor-facing wall with a centered doorway
+      wall(cx-2.25,y+1.55,side*1.72,1.5,3.1,.25,plaster);
+      wall(cx+2.25,y+1.55,side*1.72,1.5,3.1,.25,plaster);
+      wall(cx,y+2.85,side*1.72,3.0,.5,.25,roomWall);
+      addDoor(cx,side*1.58,y,side,`Oda ${level*10+i*2+(side===1?2:1)}`);
+      roomDecor(cx,cz,y,level*10+i*2+(side===1?1:0));
+      // Windows on the garden-facing wall. Keep the main entrance bay clear.
+      if(!(cx===0 && side===1)){
+        box(scene,cx,y+1.95,side*11.86,2.25,1.45,.08,glass);
+        for(const dx of [-1.18,0,1.18])box(scene,cx+dx,y+1.95,side*11.79,.07,1.65,.12,gold);
+        box(scene,cx,y+1.95,side*11.79,2.5,.07,.12,gold);
+      }
+    }
+  }
+  // End walls close the building shell, leaving the corridor entrance area clear.
+  wall(-15,y+1.55,0,.25,3.1,24.2,plaster);
+  wall(15,y+1.55,0,.25,3.1,24.2,plaster);
+  // Corridor wall trims
+  for(const side of [-1,1]){
+    box(scene,0,y+.18,side*1.62,30,.22,.18,trim);
+    box(scene,0,y+2.95,side*1.62,30,.18,.18,gold);
+  }
+  // Main entrance door is on the ground-floor front facade.
+  if(level===0)addDoor(0,12.0,y,1,'Ana Giriş',1.8);
+  // Ceiling perimeter cornice, ceiling itself omitted for visibility.
+}
+createFloor(0);createFloor(1);
+
+// Director's Edition architectural pass: parquet borders, ceiling beams, wall mouldings and sconces.
+const parquetA=mat('parquetA',0x8a6546), parquetB=mat('parquetB',0x6d4d36), wallMould=mat('wallMould',0x9a805e);
+for(let level=0;level<2;level++){
+  const y=level*3.8;
+  // Corridor runner with alternating inlay and brass edging.
+  box(scene,0,y+.012,0,29.4,.035,2.45,mat('runner_'+level,level?0x344653:0x6c3e3d));
+  for(const z of [-1.23,1.23])box(scene,0,y+.04,z,29.5,.045,.055,gold);
+  for(let x=-13.5;x<=13.5;x+=1.5){
+    box(scene,x,y+.045,0,.035,.025,2.35,mat('runnerStitch',0xb99b6b));
+  }
+  // Decorative wall panels along both corridor sides.
+  for(const side of [-1,1]) for(let x=-13.5;x<=13.5;x+=3){
+    box(scene,x,y+1.25,side*1.56,1.85,1.45,.055,wallMould,.025);
+    box(scene,x,y+1.25,side*1.515,1.65,1.25,.035,mat('panelInset',0x6d5947),.02);
+    box(scene,x,y+.48,side*1.49,1.92,.08,.08,gold,.015);
+    box(scene,x,y+2.12,side*1.49,1.92,.08,.08,gold,.015);
+  }
+  // Timber ceiling beams and warm pendant fixtures.
+  for(let x=-12;x<=12;x+=6){
+    box(scene,x,y+3.12,0,.16,.18,3.0,darkWood,.025);
+    const shade=cylinder(scene,x,y+2.82,0,.34,.22,.28,cream,16);
+    const bulb=sphere(scene,x,y+2.62,0,.12,mat('pendantBulb',0xffdca0,.25),12,8);
+  }
+}
+// Give each room a contrasting rug, wall art and a small decorative focal point.
+for(let level=0;level<2;level++) for(let i=0;i<5;i++) for(const side of [-1,1]){
+  const x=-12+i*6,z=side*6.9,y=level*3.8,idx=level*10+i*2+(side===1?2:1);
+  const rugMat=[burgundy,teal,navy,mat('ochreRug',0x9a7545),mat('plumRug',0x59465e)][idx%5];
+  box(scene,x,y+.018,z,2.25,.045,3.05,rugMat,.035);
+  box(scene,x,y+.045,z,2.05,.025,2.85,gold,.02);
+  box(scene,x,y+.062,z,1.82,.018,2.62,rugMat,.02);
+  // Framed paintings with distinct color fields and oval medallions.
+  const artFrame=box(scene,x-2.84,y+2.0,z, .12,1.05,.82,darkWood,.02);
+  box(scene,x-2.765,y+2.0,z,.035,.86,.63,[burgundy,teal,navy,terracotta,green][idx%5]);
+  const artCircle=new THREE.Mesh(new THREE.CircleGeometry(.22,20),gold);artCircle.position.set(x-2.73,y+2.0,z);artCircle.rotation.y=Math.PI/2;scene.add(artCircle);
+  // Room corner accent vase, deliberately varied by room.
+  const vaseMat=[teal,terracotta,navy,burgundy,cream][idx%5];
+  const vase=cylinder(scene,x+2.55,y+.48,z-3.85,.22,.32,.78,vaseMat,14);
+  sphere(scene,x+2.55,y+.9,z-3.85,.19,green,10,8);
+}
+
+// Fine architectural finish: skirting, ceiling coves, wall sconces and patterned room rugs.
+for(let level=0;level<2;level++){
+  const y=level*3.8;
+  for(let i=0;i<5;i++)for(const side of [-1,1]){
+    const x=-12+i*6,z=side*6.9,idx=level*10+i*2+(side===1?2:1);
+    const rug=box(scene,x,y+.09,z,2.0,.025,2.78,[burgundy,teal,navy,velvetBurgundy,green][idx%5]);
+    rug.material.map=rugPattern; rug.material.needsUpdate=true;
+    box(scene,x,y+.105,z,1.82,.018,2.58,gold);
+    box(scene,x,y+.12,z,1.68,.012,2.42,[burgundy,teal,navy,velvetBurgundy,green][idx%5]);
+    // Wall sconce on the outer room wall.
+    const sx=x-2.72, sz=z;
+    box(scene,sx,y+1.65,sz,.13,.48,.18,darkWood,.025);
+    sphere(scene,sx,y+1.92,sz-.13,.12,gold,10,8);
+    const glow=new THREE.PointLight(0xffc982,3.8,5.2,2);glow.position.set(sx,y+1.95,sz-.35);scene.add(glow);flickerLights.push({light:glow,base:3.8,phase:idx*.7});
+  }
+  // Corridor baseboards and ceiling coves add scale and depth.
+  for(const side of [-1,1]){
+    box(scene,0,y+.19,side*1.48,29.8,.22,.12,darkWood,.025);
+    box(scene,0,y+.32,side*1.48,29.8,.045,.15,agedBrass,.012);
+    box(scene,0,y+3.0,side*1.48,29.8,.12,.12,trim,.02);
+  }
+}
+// Warm corridor fixtures make the central circulation spaces readable on both floors.
+for(let level=0;level<2;level++)for(const x of [-12,-6,0,6,12]){
+  const y=level*3.8;
+  cylinder(scene,x,y+2.92,0,.22,.34,.22,gold,12);
+  sphere(scene,x,y+2.72,0,.13,mat('corridorBulb',0xffe4a3,.25),12,8);
+  const corridorLight=new THREE.PointLight(0xffd6a2,13,13,2);
+  corridorLight.position.set(x,y+2.55,0);scene.add(corridorLight);flickerLights.push({light:corridorLight,base:13,phase:x*.17+level});
+}
+
+// Main entrance portico and exterior stairs
+box(scene,0,.15,12.6,7,.3,3,stone);
+for(const x of [-2.8,2.8]){cylinder(scene,x,2.1,11.3,.28,.36,4.1,cream,16);cylinder(scene,x,4.2,11.3,.48,.48,.22,gold,16);}
+box(scene,0,4.35,11.3,7,.35,1.1,trim);
+for(let i=0;i<5;i++)box(scene,0,.12+i*.12,14.2+i*.45,5.2,.24,.65,stone);
+
+// Staircase visual in corridor, with an E-to-use floor transition
+for(let i=0;i<16;i++){
+  const step=box(scene,8.0+i*.38,.12+i*.235,0,.42,.24,2.45,wood);
+  box(scene,8.0+i*.38,.26+i*.235,0,.44,.06,2.48,gold);
+}
+const stairTrigger={kind:'stairs',name:'Üst kata çık',position:new THREE.Vector3(11.0,1.2,0)};
+interactables.push(stairTrigger);
+
+// Garden ground, paths, hedges, trees and fountain
+box(scene,0,-.28,0,100,.45,100,mat('grass',0x53664b));
+for(let i=0;i<9;i++){
+  box(scene,-22+i*5.5,-.015,18,4.8,.08,2.2,stone);
+  box(scene,-22+i*5.5,-.015,-18,4.8,.08,2.2,stone);
+}
+for(const z of [-18,18])for(let x=-30;x<=30;x+=4){
+  cylinder(scene,x,1.15,z,.18,.28,2.3,trim,8);
+  sphere(scene,x,2.6,z,1.45,green,10,8);
+  sphere(scene,x+.65,2.9,z+.2,1.0,green,10,8);
+}
+for(const x of [-25,25])for(let z=-12;z<=12;z+=6){
+  box(scene,x,1.1,z,1.1,2.2,1.1,green);
+  sphere(scene,x,2.4,z,.8,green);
+}
+for(let i=0;i<12;i++){
+  const x=-26+i*4.7;
+  box(scene,x,.48,24,3.2,.9,.8,green);
+  box(scene,x,.48,-24,3.2,.9,.8,green);
+}
+// fountain
+cylinder(scene,-22,.18,0,3.1,3.1,.36,stone,32);
+cylinder(scene,-22,.55,0,2.45,2.8,.42,marble,32);
+cylinder(scene,-22,1.0,0,.55,.8,.55,stone,20);
+cylinder(scene,-22,1.45,0,.22,.4,.42,gold,16);
+const water=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,.08,32),new THREE.MeshStandardMaterial({color:0x6fa7b1,roughness:.2,metalness:.25}));
+water.position.set(-22,.8,0);scene.add(water);
+for(let i=0;i<8;i++){const a=i*Math.PI/4;sphere(scene,-22+Math.cos(a)*2.1,1.1,Math.sin(a)*2.1,.16,glass);}
+for(const x of [-18,-8,8,18])for(const z of [-20,20])makePlant(x,z,0,1.35);
+
+// Exterior lanterns
+for(const x of [-12,0,12])for(const z of [-15,15]){
+  cylinder(scene,x,1.3,z,.12,.16,2.6,trim,10);
+  box(scene,x,2.7,z,.48,.55,.48,gold);
+  const l=new THREE.PointLight(0xffd59a,8,12);l.position.set(x,2.8,z);scene.add(l);flickerLights.push({light:l,base:8,phase:x*.11+z*.09});
+}
+
+// Escape point: the garden's main iron gate. It has two independent locks.
+const exitGate = new THREE.Group();
+exitGate.position.set(0,0,29);
+scene.add(exitGate);
+for(const x of [-2.15,2.15]){
+  box(exitGate,x,2.0,0,.48,4.0,.55,stone);
+  box(exitGate,x,4.08,0,.72,.28,.82,gold);
+  sphere(exitGate,x,4.38,0,.22,gold);
+}
+box(exitGate,0,4.0,0,4.7,.32,.72,trim);
+const leftGate = new THREE.Group(); leftGate.position.set(-1.9,0,0); exitGate.add(leftGate);
+const rightGate = new THREE.Group(); rightGate.position.set(1.9,0,0); exitGate.add(rightGate);
+for(const [g,sign] of [[leftGate,1],[rightGate,-1]]){
+  box(g,sign*.9,1.65,0,1.8,3.3,.18,darkWood);
+  for(let i=0;i<5;i++){
+    const x=sign*(.18+i*.36);
+    box(g,x,1.65,.12,.075,3.05,.12,gold);
+    sphere(g,x,3.25,.12,.09,gold);
+  }
+  box(g,sign*.9,1.65,.14,1.65,.16,.12,gold);
+  box(g,sign*.9,.25,.14,1.65,.16,.12,gold);
+}
+const padlock = new THREE.Group(); padlock.position.set(0,1.75,.34); exitGate.add(padlock);
+box(padlock,0,0,0,.38,.48,.14,gold);
+const shackle = new THREE.Mesh(new THREE.TorusGeometry(.13,.035,8,16,Math.PI),gold);
+shackle.position.y=.28; shackle.rotation.z=Math.PI; padlock.add(shackle);
+const keypadUnit = box(exitGate,2.55,1.65,.42,.42,.62,.16,darkWood);
+for(let r=0;r<3;r++)for(let c=0;c<3;c++)sphere(exitGate,2.42+c*.13,1.78-r*.13,.54,.035,gold,8,6);
+const gateTrigger = {kind:'exit',name:'Bahçe ana kapısı',position:new THREE.Vector3(0,0,26.5)};
+interactables.push(gateTrigger);
+const escapeState = {padlockUnlocked:false,codeUnlocked:false,open:false};
+const secretCode = '4271';
+
+// Collectible objects placed in separate rooms and in the garden.
+const pickupRegistry=[];
+const collectedPickupIds=new Set();
+function addPickup(id,name,description,x,y,z,kind='small'){
+  const group=new THREE.Group(); group.position.set(x,y,z); scene.add(group);
+  if(kind==='key'){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.18,.045,8,18),gold);
+    ring.rotation.x=Math.PI/2; group.add(ring);
+    cylinder(group,.28,0,0,.045,.045,.62,gold,8).rotation.z=Math.PI/2;
+    for(let i=0;i<2;i++)box(group,.43+i*.12,-.07,0,.08,.13,.08,gold);
+  }else if(kind==='note'){
+    box(group,0,0,0,.48,.035,.62,cream);
+    for(let i=0;i<3;i++)box(group,0,.025,-.16+i*.13,.32,.012,.018,trim);
+  }else{
+    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.24),gold); group.add(gem);
+  }
+  group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  const pickup={kind:'pickup',id,name,description,position:new THREE.Vector3(x,y,z),object:group};
+  interactables.push(pickup);pickupRegistry.push(pickup);
+}
+addPickup('brass_key','Pirinç anahtar','Bahçe kapısındaki asma kilidi açar. Seçip kapıda E tuşuna bas.',-14,.35,3.2,'key');
+addPickup('code_note','Eski not','Notta yazan şifre: 4271. Şifre panelinde kullanılır.',14,.35,-2.8,'note');
+addPickup('garden_token','Bahçe madalyonu','Eski bir hatıra madalyonu. Kaçış için zorunlu değil.',-17,.35,8.5,'small');
+
+// Six hidden fragments of one family photograph.
+const photoPiecesFound=new Set();
+const photoPlaced=new Set();
+const photoPieceDefinitions=[
+  {id:'photo_1',name:'Fotoğraf parçası 1',x:-14,y:0,z:9.4},
+  {id:'photo_2',name:'Fotoğraf parçası 2',x:-8,y:3.8,z:-9.2},
+  {id:'photo_3',name:'Fotoğraf parçası 3',x:-1,y:0,z:9.5},
+  {id:'photo_4',name:'Fotoğraf parçası 4',x:5,y:3.8,z:-9.4},
+  {id:'photo_5',name:'Fotoğraf parçası 5',x:11,y:0,z:9.3},
+  {id:'photo_6',name:'Fotoğraf parçası 6',x:-20,y:0,z:7.2}
+];
+function addPhotoPiece(def){
+  const group=new THREE.Group();group.position.set(def.x,def.y+.48,def.z);scene.add(group);
+  const colors=[0x8c6651,0x526a78,0xb49a6d,0x3d5145,0x9a8b7c,0x6b5368];
+  const tile=box(group,0,0,0,.62,.07,.52,mat('photo_'+def.id,colors[Number(def.id.slice(-1))-1],.55),0);
+  tile.rotation.y=.12*(Number(def.id.slice(-1))-3);
+  box(group,0,.045,0,.48,.018,.38,cream);
+  const glint=new THREE.PointLight(0xe9d49a,1.1,2);glint.position.set(0,.45,0);group.add(glint);
+  const piece={kind:'photoPiece',id:def.id,name:def.name,description:'Kayıp aile fotoğrafının bir parçası.',position:new THREE.Vector3(def.x,def.y,def.z),object:group};
+  interactables.push(piece);pickupRegistry.push(piece);
+}
+photoPieceDefinitions.forEach(addPhotoPiece);
+
+// The photo board is mounted in the main corridor near the entrance.
+const photoBoard=new THREE.Group();photoBoard.position.set(-14.85,1.65,0);photoBoard.rotation.y=Math.PI/2;scene.add(photoBoard);
+box(photoBoard,0,0,0,2.35,1.65,.16,darkWood);
+box(photoBoard,0,0,.10,2.12,1.42,.04,mat('photoBoardSurface',0x9b8b72));
+for(const x of [-1.12,1.12])for(const y of [-.77,.77])sphere(photoBoard,x,y,.15,.07,gold,8,6);
+const boardPrompt={kind:'photoBoard',name:'Fotoğraf yapbozu',position:new THREE.Vector3(-13.8,0,0)};
+interactables.push(boardPrompt);
+
+
+// Inventory state. Items can be selected from the on-screen inventory.
+const inventory = [];
+let selectedItemId = null;
+function renderInventory(){
+  const slots=document.getElementById('slots');
+  const info=document.getElementById('itemInfo');
+  if(inventory.length===0){
+    slots.innerHTML='<span style="font-size:12px;color:#c9c1b3">Henüz eşya yok.</span>';
+    info.textContent='E ile yakındaki eşyaları topla.';
+    return;
+  }
+  slots.innerHTML='';
+  inventory.forEach(item=>{
+    const b=document.createElement('button');
+    b.className='slot'+(selectedItemId===item.id?' selected':'');
+    b.textContent=`${item.name} ×${item.qty}`;
+    b.addEventListener('click',()=>{
+      selectedItemId=item.id;
+      info.textContent=item.description;
+      renderInventory();
+    });
+    slots.appendChild(b);
+  });
+  const selected=inventory.find(i=>i.id===selectedItemId);
+  info.textContent=selected?selected.description:'Kullanmak için bir eşya seç.';
+}
+function addToInventory(pickup){
+  const existing=inventory.find(i=>i.id===pickup.id);
+  if(existing)existing.qty++;
+  else inventory.push({id:pickup.id,name:pickup.name,description:pickup.description,qty:1});
+  selectedItemId=pickup.id;
+  renderInventory();
+}
+function hasItem(id){return inventory.some(i=>i.id===id&&i.qty>0);}
+function consumeItem(id){
+  const item=inventory.find(i=>i.id===id);
+  if(!item)return false;
+  item.qty--;
+  if(item.qty<=0){
+    const index=inventory.indexOf(item);inventory.splice(index,1);
+    if(selectedItemId===id)selectedItemId=null;
+  }
+  renderInventory();return true;
+}
+renderInventory();
+
+let selectedCharacter='scout';
+let difficulty='normal';
+const gameSettings={volume:70,quality:'high',sensitivity:1.0,controlMode:'auto'};
+try{const savedSettings=JSON.parse(localStorage.getItem('orion_estate_settings_v7')||'null');if(savedSettings){Object.assign(gameSettings,savedSettings);selectedCharacter=savedSettings.selectedCharacter==='survivor'?'survivor':'scout';difficulty=['easy','slow','normal'].includes(savedSettings.difficulty)?savedSettings.difficulty:'normal';if(!['low','medium','high'].includes(gameSettings.quality))gameSettings.quality='high';gameSettings.volume=Math.max(0,Math.min(100,+gameSettings.volume||0));gameSettings.sensitivity=Math.max(.4,Math.min(2.4,+gameSettings.sensitivity||1));if(!['auto','pc','mobile'].includes(gameSettings.controlMode))gameSettings.controlMode='auto';}}catch(e){}
+function persistSettings(){try{localStorage.setItem('orion_estate_settings_v7',JSON.stringify({...gameSettings,selectedCharacter,difficulty}));return true;}catch(e){return false;}}
+
+// Procedural Web Audio: no external sound files or network requests required.
+let audioContext=null, masterGain=null, ambienceGain=null, footstepClock=0;
+function ensureAudio(){
+  if(!audioContext){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    audioContext=new AC();masterGain=audioContext.createGain();masterGain.gain.value=gameSettings.volume/100;
+    masterGain.connect(audioContext.destination);
+    const osc=audioContext.createOscillator(),filter=audioContext.createBiquadFilter();
+    ambienceGain=audioContext.createGain();osc.type='triangle';osc.frequency.value=47;
+    filter.type='lowpass';filter.frequency.value=115;ambienceGain.gain.value=.018;
+    osc.connect(filter);filter.connect(ambienceGain);ambienceGain.connect(masterGain);osc.start();
+  }
+  if(audioContext.state==='suspended')audioContext.resume();
+}
+function applyAudioVolume(){if(masterGain&&audioContext)masterGain.gain.setTargetAtTime(Math.max(0,Math.min(1,gameSettings.volume/100)),audioContext.currentTime,.04);}
+function tone(freq=180,duration=.12,type='sine',gain=.08,slide=0){
+  if(!audioContext||!masterGain||gameSettings.volume<=0)return;
+  const now=audioContext.currentTime,o=audioContext.createOscillator(),g=audioContext.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,now);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(25,freq+slide),now+duration);
+  g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(gain,now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  o.connect(g);g.connect(masterGain);o.start(now);o.stop(now+duration+.02);
+}
+function noiseBurst(duration=.18,gain=.05,filterFreq=700){
+  if(!audioContext||!masterGain||gameSettings.volume<=0)return;
+  const length=Math.max(1,Math.floor(audioContext.sampleRate*duration)),buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+  const src=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),g=audioContext.createGain();
+  src.buffer=buffer;filter.type='lowpass';filter.frequency.value=filterFreq;g.gain.value=gain;
+  src.connect(filter);filter.connect(g);g.connect(masterGain);src.start();
+}
+function playFootstep(){tone(72,.075,'triangle',.035,-22);noiseBurst(.055,.018,260);}
+function playDoorCreak(opening=true){tone(opening?245:185,.42,'sawtooth',.045,opening?-125:85);noiseBurst(.32,.035,520);}
+function playPickup(){tone(520,.09,'sine',.045,180);tone(760,.13,'sine',.025,100);}
+function playThreatCue(kind='granny'){
+  // Soft, stylized non-verbal stinger rather than a loud or graphic scream.
+  tone(kind==='grandpa'?92:68,.55,'sawtooth',.055,-35);noiseBurst(.38,.035,kind==='grandpa'?420:300);
+}
+function playUnlock(){tone(330,.16,'sine',.045,120);tone(495,.22,'sine',.035,180);}
+let menuPage='main';
+let menuReturn='main';
+const SAVE_KEY='orion_estate_save_v7';
+const PREVIOUS_SAVE_KEYS=['orion_estate_save_v6','orion_estate_save_v5','orion_estate_save_v4'];
+const LEGACY_SAVE_KEY='orion_estate_save_v4';
+const puzzleArtSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#24394d"/><stop offset="1" stop-color="#9b927b"/></linearGradient></defs>
+<rect width="600" height="400" fill="url(#sky)"/>
+<circle cx="475" cy="78" r="38" fill="#e8d7a7"/>
+<path d="M0 300 L80 240 150 292 240 225 330 290 430 235 520 280 600 220 V400 H0Z" fill="#263d35"/>
+<path d="M120 300 V170 L300 85 480 170 V300Z" fill="#5b493c" stroke="#d0b17a" stroke-width="9"/>
+<path d="M250 300 V205 Q300 130 350 205 V300Z" fill="#1c2830"/>
+<g fill="#e4c58a"><rect x="155" y="190" width="52" height="58"/><rect x="393" y="190" width="52" height="58"/><rect x="230" y="155" width="40" height="45"/><rect x="330" y="155" width="40" height="45"/></g>
+<path d="M0 350 Q160 310 300 355 T600 340 V400 H0Z" fill="#172a24"/>
+</svg>`;
+const puzzleArt='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(puzzleArtSvg);
+function updatePhotoCounter(){const el=document.getElementById('photoCounter');if(el)el.textContent=`Fotoğraf: ${photoPiecesFound.size} / 6`;}
+function renderPuzzle(){
+  const grid=document.getElementById('puzzleGrid');
+  const pieces=document.getElementById('puzzlePieces');
+  grid.innerHTML='';pieces.innerHTML='';
+  for(let i=0;i<6;i++){
+    const slot=document.createElement('button');
+    slot.className='puzzleSlot'+(photoPlaced.has(i)?' done':'');
+    if(photoPlaced.has(i)){
+      slot.style.backgroundImage=`url("${puzzleArt}")`;
+      slot.style.backgroundPosition=`${(i%3)*50}% ${Math.floor(i/3)*100}%`;
+      slot.textContent='';
+    }else{
+      slot.textContent=`${i+1}. PARÇA YERİ`;
+    }
+    slot.addEventListener('click',()=>{
+      if(selectedPhotoPiece===null){document.getElementById('puzzleStatus').textContent='Önce aşağıdan bir fotoğraf parçası seç.';return;}
+      if(selectedPhotoPiece===i){
+        photoPlaced.add(i);selectedPhotoPiece=null;renderPuzzle();saveGame(false);
+        if(photoPlaced.size===6)completePhotoPuzzle();
+        else document.getElementById('puzzleStatus').textContent='Doğru yerleştirme! Devam et.';
+      }else{
+        document.getElementById('puzzleStatus').textContent='Bu parça buraya uymuyor. Başka bir yuva dene.';
+      }
+    });
+    grid.appendChild(slot);
+  }
+  for(let i=0;i<6;i++){
+    if(!photoPiecesFound.has(`photo_${i+1}`)||photoPlaced.has(i))continue;
+    const b=document.createElement('button');
+    b.className='pieceBtn'+(selectedPhotoPiece===i?' chosen':'');
+    b.textContent=`Parça ${i+1}`;
+    b.addEventListener('click',()=>{
+      selectedPhotoPiece=i;renderPuzzle();
+      document.getElementById('puzzleStatus').textContent=`Parça ${i+1} seçildi. Doğru yuvaya tıkla.`;
+    });
+    pieces.appendChild(b);
+  }
+}
+function openPuzzle(){
+  if(photoPiecesFound.size<6){
+    document.getElementById('hint').textContent=`Fotoğraf eksik: ${photoPiecesFound.size}/6 parça bulundu.`;
+    return;
+  }
+  document.exitPointerLock();
+  document.getElementById('puzzleModal').style.display='grid';showTouchControls(false);
+  document.getElementById('puzzleStatus').textContent='Altı parçayı doğru yuvalarına yerleştir.';
+  renderPuzzle();
+}
+function completePhotoPuzzle(){
+  if(puzzleComplete)return;
+  puzzleComplete=true;dayState.extraDayUnlocked=true;dayState.maxDays=6;
+  updateDayLabel();
+  document.getElementById('puzzleStatus').textContent='FOTOĞRAF TAMAMLANDI! 6. GÜN AÇILDI!';
+  document.getElementById('dayTitle').textContent='6. GÜN AÇILDI';
+  document.getElementById('dayMessage').textContent='Fotoğrafın arkasındaki sır sana bir şans daha verdi. Artık altıncı gün ve özel final mümkün.';
+  document.getElementById('dayContinue').textContent='DEVAM ET';
+  document.getElementById('dayPanel').style.display='block';
+  dayState.mode='puzzleUnlocked';
+  document.getElementById('puzzleModal').style.display='none';
+  saveGame(false);
+}
+document.getElementById('closePuzzle').addEventListener('click',()=>{
+  document.getElementById('puzzleModal').style.display='none';
+  if(dayState.mode==='playing'&&!isMobileControlMode())renderer.domElement.requestPointerLock?.();else if(dayState.mode==='playing')showTouchControls(true);
+});
+
+function saveGame(showMessage=true){
+  const data={
+    version:7,selectedCharacter,difficulty,gameSettings:{...gameSettings},day:dayState.day,maxDays:dayState.maxDays,extraDayUnlocked:dayState.extraDayUnlocked,
+    mode:dayState.mode,player:{x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:player.yaw,pitch:player.pitch,floor:player.floor},
+    inventory,selectedItemId,collectedPickupIds:[...collectedPickupIds],
+    photoPiecesFound:[...photoPiecesFound],photoPlaced:[...photoPlaced],puzzleComplete,
+    escapeState:{...escapeState},grandpa:{x:grandpaRoot.position.x,y:grandpaRoot.position.y,z:grandpaRoot.position.z,waypoint:grandpaAI.waypoint,state:grandpaAI.state},
+    granny:{x:grannyRoot.position.x,y:grannyRoot.position.y,z:grannyRoot.position.z,
+      floor:grannyAI.floor,waypoint:grannyAI.waypoint,state:grannyAI.state,speed:grannyAI.speed},
+    doors:interactables.filter(i=>i.kind==='door').map(i=>({name:i.name,open:i.open}))
+  };
+  try{
+    localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+    document.getElementById('continueGame').disabled=!hasSave();
+    if(showMessage)document.getElementById('saveStatus').textContent='Oyun kaydedildi ✓';
+    return true;
+  }catch(err){
+    if(showMessage)document.getElementById('saveStatus').textContent='Kayıt başarısız';
+    return false;
+  }
+}
+function hasSave(){
+  try{
+    const d=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem('orion_estate_save_v6')||localStorage.getItem('orion_estate_save_v5')||localStorage.getItem(LEGACY_SAVE_KEY)||'null');
+    return !!d&&[4,5,6,7].includes(d.version)&&d.mode!=='gameover';
+  }catch(e){return false;}
+}
+function restoreCollectedObjects(){
+  for(const item of pickupRegistry){
+    const collected=collectedPickupIds.has(item.id);
+    if(collected){
+      scene.remove(item.object);
+      const idx=interactables.indexOf(item);if(idx>=0)interactables.splice(idx,1);
+    }else{
+      if(!item.object.parent)scene.add(item.object);
+      if(!interactables.includes(item))interactables.push(item);
+    }
+  }
+}
+function loadGame(){
+  let data;
+  try{data=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem('orion_estate_save_v6')||localStorage.getItem('orion_estate_save_v5')||localStorage.getItem(LEGACY_SAVE_KEY)||'null');}catch(e){data=null;}
+  if(!data||![4,5,6,7].includes(data.version)||data.mode==='gameover'||!data.player||!Number.isFinite(data.player.x)||!Number.isFinite(data.player.z))return false;
+  selectedCharacter=data.selectedCharacter||'scout';difficulty=data.difficulty||'normal';Object.assign(gameSettings,data.gameSettings||{});applyGameConfig();applyAudioVolume();
+  dayState.day=data.day||1;dayState.maxDays=data.maxDays||5;
+  dayState.extraDayUnlocked=!!data.extraDayUnlocked;dayState.mode='playing';
+  player.pos.set(data.player.x,data.player.y,data.player.z);
+  player.yaw=data.player.yaw||0;player.pitch=data.player.pitch||0;player.floor=data.player.floor||0;
+  inventory.splice(0,inventory.length,...(data.inventory||[]));selectedItemId=data.selectedItemId||null;
+  collectedPickupIds.clear();(data.collectedPickupIds||[]).forEach(id=>collectedPickupIds.add(id));
+  photoPiecesFound.clear();(data.photoPiecesFound||[]).forEach(id=>photoPiecesFound.add(id));updatePhotoCounter();
+  photoPlaced.clear();(data.photoPlaced||[]).forEach(id=>photoPlaced.add(id));puzzleComplete=!!data.puzzleComplete;
+  escapeState.padlockUnlocked=!!data.escapeState?.padlockUnlocked;
+  escapeState.codeUnlocked=!!data.escapeState?.codeUnlocked;escapeState.open=!!data.escapeState?.open;
+  restoreCollectedObjects();
+  if(escapeState.padlockUnlocked)scene.remove(padlock);else exitGate.add(padlock);
+  leftGate.rotation.y=escapeState.open?-Math.PI/1.9:0;rightGate.rotation.y=escapeState.open?Math.PI/1.9:0;
+  if(data.grandpa){grandpaRoot.position.set(data.grandpa.x,data.grandpa.y,data.grandpa.z);grandpaAI.waypoint=data.grandpa.waypoint||0;grandpaAI.state=data.grandpa.state||'patrol';}
+  if(data.granny){
+    grannyRoot.position.set(data.granny.x,data.granny.y,data.granny.z);
+    grannyAI.floor=data.granny.floor||0;grannyAI.waypoint=data.granny.waypoint||0;
+    grannyAI.speed=data.granny.speed||1.55;setGrannyState(data.granny.state||'patrol');
+  }
+  (data.doors||[]).forEach(saved=>{
+    const door=interactables.find(i=>i.kind==='door'&&i.name===saved.name);
+    if(door){door.open=!!saved.open;door.pivot.rotation.y=door.open?door.side*Math.PI/2:0;}
+  });
+  document.getElementById('floor').textContent='Kat: '+(player.floor===0?'Zemin':'Birinci');
+  updateDayLabel();renderInventory();
+  if(data.mode==='captured'){
+    dayState.mode='captured';
+    showDayPanel('YAKALANDIN',`${dayState.day}. gün sona erdi. ${dayState.day+1}. gün başlıyor.`, 'SONRAKİ GÜN');
+  }else if(data.mode==='bonusUnlocked'){
+    dayState.mode='bonusUnlocked';showDayPanel('6. GÜN AÇILDI','Fotoğrafın sırrı sana bir ekstra gün kazandırdı. Son şansın başladı.','6. GÜNE GEÇ');
+  }else if(data.mode==='puzzleUnlocked'){
+    dayState.mode='puzzleUnlocked';showDayPanel('6. GÜN AÇILDI','Fotoğraf tamamlandı. Ekstra gün hakkın kayıtlı.','DEVAM ET');
+  }else dayState.mode='playing';
+  if(data.version<7){saveGame(false);try{localStorage.removeItem('orion_estate_save_v6');localStorage.removeItem('orion_estate_save_v5');localStorage.removeItem(LEGACY_SAVE_KEY);}catch(e){}}
+  return true;
+}
+function newGame(){
+  dayState.day=1;dayState.maxDays=5;dayState.extraDayUnlocked=false;dayState.mode='playing';
+  dayState.noiseRadius=0;dayState.noiseTimer=0;dayState.captureTimer=0;
+  for(const key of Object.keys(keys))keys[key]=false;
+  flashlightOn=false;if(typeof flashlight!=='undefined')flashlight.visible=false;
+  player.pos.set(0,0,13.15);player.yaw=0;player.pitch=0;player.floor=0;
+  inventory.length=0;selectedItemId=null;collectedPickupIds.clear();
+  photoPiecesFound.clear();photoPlaced.clear();puzzleComplete=false;selectedPhotoPiece=null;updatePhotoCounter();
+  escapeState.padlockUnlocked=false;escapeState.codeUnlocked=false;escapeState.open=false;
+  restoreCollectedObjects();exitGate.add(padlock);padlock.visible=true;
+  leftGate.rotation.y=0;rightGate.rotation.y=0;
+  interactables.filter(i=>i.kind==='door').forEach(d=>{d.open=false;d.pivot.rotation.y=0;});
+  grannyRoot.position.set(-12,0,6.4);grannyRoot.rotation.y=0;grandpaRoot.position.set(12,0,-6.4);grandpaAI.waypoint=0;grandpaAI.state='patrol';
+  grannyAI.floor=0;grannyAI.waypoint=0;grannyAI.searchTimer=0;grannyAI.speed=1.55;setGrannyState('patrol');
+  document.getElementById('floor').textContent='Kat: Zemin';
+  document.getElementById('dayPanel').style.display='none';
+  document.getElementById('dayContinue').textContent='DEVAM ET';
+  document.getElementById('puzzleModal').style.display='none';
+  document.getElementById('keypad').style.display='none';
+  document.getElementById('codeInput').value='';
+  document.getElementById('continueGame').disabled=true;
+  document.getElementById('win').style.display='none';
+  renderInventory();updateDayLabel();
+  try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem('orion_estate_save_v6');localStorage.removeItem('orion_estate_save_v5');localStorage.removeItem(LEGACY_SAVE_KEY);}catch(e){}
+  document.getElementById('start').style.display='none';
+  if(isMobileControlMode()){showTouchControls(true);applyControlMode();}else{showTouchControls(false);renderer.domElement.requestPointerLock?.();}
+}
+function showMenuPage(page){
+  menuPage=page;
+  const sub=document.getElementById('menuSub'),buttons=document.getElementById('menuButtons');
+  const footer=document.getElementById('menuFooter'),desc=document.getElementById('menuDescription');
+  const note=document.getElementById('menuNote');note.textContent='';
+  buttons.style.display=page==='main'?'grid':'none';
+  sub.style.display=page==='main'?'none':'grid';footer.style.display=page==='main'?'none':'flex';
+  if(page==='main'){
+    desc.textContent='Malikâneden kaç. Aile fotoğrafının sırrını çöz. Her kararın önemli.';sub.innerHTML='';return;
+  }
+  if(page==='setup'||page==='character'){
+    desc.textContent=page==='setup'?'Karakterini ve zorluk seviyesini belirle. Ardından yeni oyun başlayacak.':'Karakterini seç ve özelliklerini incele.';
+    sub.innerHTML=`
+      <label>Karakter
+        <select id="characterSelect">
+          <option value="scout" ${selectedCharacter==='scout'?'selected':''}>Alex · İzci (daha hızlı, daha sessiz)</option>
+          <option value="survivor" ${selectedCharacter==='survivor'?'selected':''}>Morgan · Dayanıklı (daha yavaş, daha az yakalanma payı)</option>
+        </select>
+      </label>
+      <div class="menuNote" id="characterInfo"></div>
+      ${page==='setup'?`<label>Zorluk
+        <select id="difficultySelect">
+          <option value="easy" ${difficulty==='easy'?'selected':''}>Pratik · Düşman yok</option>
+          <option value="slow" ${difficulty==='slow'?'selected':''}>Slowly · Sadece Granny, yavaş</option>
+          <option value="normal" ${difficulty==='normal'?'selected':''}>Normal · Granny + Grandpa</option>
+        </select>
+      </label><div class="menuNote">Pratik: Granny ve Grandpa görünmez. Slowly: Granny düşük hızda kovalar. Normal: İkisi de normal hızda devriye gezer ve kovalar.</div>`:''}`;
+    updateCharacterInfo();
+    document.getElementById('characterSelect').addEventListener('change',e=>{selectedCharacter=e.target.value;updateCharacterInfo();persistSettings();});
+    const diff=document.getElementById('difficultySelect');if(diff)diff.addEventListener('change',e=>{difficulty=e.target.value;persistSettings();});
+  }else if(page==='options'){
+    desc.textContent='Oyun tercihleri. Ayarlar bu cihazdaki tarayıcıda saklanır.';
+    sub.innerHTML=`
+      <label>Ses seviyesi: <b id="volumeValue">${gameSettings.volume}%</b><input id="volumeSetting" type="range" min="0" max="100" value="${gameSettings.volume}"></label>
+      <label>Grafik kalitesi<select id="qualitySetting"><option value="low" ${gameSettings.quality==='low'?'selected':''}>Düşük</option><option value="medium" ${gameSettings.quality==='medium'?'selected':''}>Orta</option><option value="high" ${gameSettings.quality==='high'?'selected':''}>Yüksek</option></select></label>
+      <label>Kontrol düzeni<select id="controlModeSetting"><option value="auto" ${gameSettings.controlMode==='auto'?'selected':''}>Otomatik (cihaza göre)</option><option value="pc" ${gameSettings.controlMode==='pc'?'selected':''}>PC · Klavye + fare</option><option value="mobile" ${gameSettings.controlMode==='mobile'?'selected':''}>Mobil · Dokunmatik</option></select></label>
+      <label>Fare / kamera hassasiyeti: <b id="sensitivityValue">${gameSettings.sensitivity.toFixed(1)}×</b><input id="sensitivitySetting" type="range" min="0.4" max="2.4" step="0.1" value="${gameSettings.sensitivity}"></label>
+      <div class="menuNote">Mobilde düşük grafik önerilir. Kontrol düzeni otomatik seçilebilir veya elle değiştirilebilir.</div>`;
+    document.getElementById('volumeSetting').addEventListener('input',e=>{gameSettings.volume=+e.target.value;document.getElementById('volumeValue').textContent=gameSettings.volume+'%';applyAudioVolume();persistSettings();});
+    document.getElementById('sensitivitySetting').addEventListener('input',e=>{gameSettings.sensitivity=+e.target.value;document.getElementById('sensitivityValue').textContent=gameSettings.sensitivity.toFixed(1)+'×';persistSettings();});
+    document.getElementById('qualitySetting').addEventListener('change',e=>{gameSettings.quality=e.target.value;applyGraphicsSettings();persistSettings();});
+    document.getElementById('controlModeSetting').addEventListener('change',e=>{gameSettings.controlMode=e.target.value;applyControlMode();persistSettings();});
+  }
+  document.getElementById('menuConfirm').textContent=page==='setup'?'OYUNA BAŞLA':'KAYDET';
+}
+function updateCharacterInfo(){
+ const el=document.getElementById('characterInfo');if(!el)return;
+ el.textContent=selectedCharacter==='scout'?'Alex: Hız 6.0 · Gürültü düşük · Kaçış ve keşif için uygun.':'Morgan: Hız 4.7 · Gürültü normal · Daha kontrollü ve temkinli hareket.';
+}
+function isTouchDevice(){return (window.matchMedia&&window.matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window)||navigator.maxTouchPoints>0;}
+function isMobileControlMode(){return gameSettings.controlMode==='mobile'||(gameSettings.controlMode==='auto'&&isTouchDevice());}
+function applyControlMode(){
+ const mobile=isMobileControlMode();document.body.classList.toggle('touch-mode',mobile);
+ const controls=document.getElementById('touchControls');if(controls)controls.style.display=mobile&&document.getElementById('start').style.display==='none'?'block':'none';
+ if(!mobile&&document.pointerLockElement!==renderer.domElement&&dayState.mode==='playing'&&document.getElementById('start').style.display==='none')renderer.domElement.requestPointerLock?.();
+}
+function showTouchControls(show){const el=document.getElementById('touchControls');if(el)el.style.display=show&&isMobileControlMode()?'block':'none';}
+function applyGraphicsSettings(){
+ const mobile=isTouchDevice()||gameSettings.controlMode==='mobile';
+ const scale=gameSettings.quality==='low'?.75:gameSettings.quality==='medium'?(mobile?.9:1.15):(mobile?1.2:1.7);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,scale));
+ renderer.shadowMap.enabled=gameSettings.quality!=='low';
+ sun.castShadow=gameSettings.quality!=='low';
+ sun.shadow.mapSize.setScalar(gameSettings.quality==='high'?(mobile?1024:2048):gameSettings.quality==='medium'?512:256);
+ sun.shadow.needsUpdate=true;
+ applyControlMode();
+}
+function applyGameConfig(){
+ player.speed=selectedCharacter==='scout'?6.0:4.7;
+ const quiet=selectedCharacter==='scout'?.68:1.0;
+ player.noiseFactor=quiet;
+ grannyRoot.visible=difficulty!=='easy';
+ if(typeof grandpaRoot!=='undefined')grandpaRoot.visible=difficulty==='normal';
+ if(difficulty==='slow'){
+   grannyAI.speed=grannyAI.state==='chase'?1.55:grannyAI.state==='patrol'?.75:1.05;
+ }
+ if(typeof grandpaAI!=='undefined')grandpaAI.enabled=difficulty==='normal';
+ const gs=document.getElementById('grannyState');if(gs)gs.style.display=difficulty==='easy'?'none':'inline';
+ const ps=document.getElementById('grandpaState');if(ps)ps.style.display=difficulty==='normal'?'inline':'none';
+ applyGraphicsSettings();
+}
+function beginConfiguredGame(){
+ applyGameConfig();newGame();
+}
+document.getElementById('newGame').addEventListener('click',()=>showMenuPage('setup'));
+document.getElementById('continueGame').addEventListener('click',()=>{
+  if(loadGame()){
+    document.getElementById('start').style.display='none';
+    if(escapeState.open){
+      document.getElementById('winTitle').textContent=dayState.day===6?'GERÇEK FİNAL · 6. GÜN':'KAÇIŞ BAŞARILI';
+      document.getElementById('winMessage').textContent=dayState.day===6?'Özel final tamamlandı!':'İki kilidi de açtın ve malikâneden çıktın.';
+      document.getElementById('win').style.display='grid';
+    }else if(document.getElementById('dayPanel').style.display!=='block'){if(isMobileControlMode())showTouchControls(true);else renderer.domElement.requestPointerLock?.();}
+  }else document.getElementById('menuNote').textContent='Yüklenecek kayıt bulunamadı.';
+});
+document.getElementById('optionsMenu').addEventListener('click',()=>showMenuPage('options'));
+document.getElementById('characterMenu').addEventListener('click',()=>showMenuPage('character'));
+document.getElementById('exitMenu').addEventListener('click',()=>{
+ saveGame(false);document.getElementById('menuNote').textContent='Kayıt saklandı. Tarayıcı güvenliği nedeniyle bu sekmeyi otomatik kapatamıyorum; sekmeyi kendin kapatabilirsin.';
+});
+document.getElementById('menuBack').addEventListener('click',()=>showMenuPage('main'));
+document.getElementById('menuConfirm').addEventListener('click',()=>{
+ if(menuPage==='setup'){beginConfiguredGame();return;}
+ if(menuPage==='options'){applyGraphicsSettings();saveGame(false);}
+ if(menuPage==='character'){saveGame(false);}
+ showMenuPage('main');
+});
+document.getElementById('saveGameMenu').addEventListener('click',()=>saveGame(true));
+document.getElementById('play').addEventListener('click',()=>{
+ if(dayState.mode!=='playing')return;
+ document.getElementById('start').style.display='none';
+ if(isMobileControlMode())showTouchControls(true);else renderer.domElement.requestPointerLock?.();
+});
+document.getElementById('continueGame').disabled=!hasSave();
+showMenuPage('main');
+
+// GRANNY: a non-graphic horror antagonist with patrol, sound investigation and pursuit states.
+const grannyRoot = new THREE.Group(); scene.add(grannyRoot);
+const grannySkin=mat('grannySkin',0xc9a58d), grannyDress=mat('grannyDress',0x49323a), grannyHair=mat('grannyHair',0xaaa69a), grannyEye=mat('grannyEye',0x211b1b);
+function grannyPart(geo,material,x,y,z){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;grannyRoot.add(m);return m;}
+grannyPart(new THREE.CylinderGeometry(.28,.48,1.25,12),grannyDress,0,.95,0);
+grannyPart(new THREE.SphereGeometry(.29,14,12),grannySkin,0,1.78,0);
+grannyPart(new THREE.SphereGeometry(.31,12,10),grannyHair,0,1.98,-.04);
+for(const x of [-.105,.105])grannyPart(new THREE.SphereGeometry(.035,8,8),grannyEye,x,1.82,.255);
+grannyPart(new THREE.CylinderGeometry(.045,.055,.52,8),grannySkin,0,.42,0).rotation.z=.06;
+for(const x of [-.17,.17]){
+  grannyPart(new THREE.CylinderGeometry(.075,.09,.72,8),grannyDress,x,.38,0);
+  grannyPart(new THREE.SphereGeometry(.09,8,8),grannySkin,x,.02,.03);
+  grannyPart(new THREE.CylinderGeometry(.07,.09,.62,8),grannySkin,x*2,1.12,0).rotation.z=x<0?-.18:.18;
+}
+// A small pendant and hair bun make the silhouette readable at a distance.
+grannyPart(new THREE.SphereGeometry(.075,8,8),gold,0,1.48,.29);
+grannyPart(new THREE.SphereGeometry(.13,10,8),grannyHair,0,2.12,-.16);
+
+// Grandpa is enabled only on Normal difficulty.
+const grandpaRoot=new THREE.Group();scene.add(grandpaRoot);
+const grandpaSkin=mat('grandpaSkin',0xb88f70),grandpaCoat=mat('grandpaCoat',0x34414a),grandpaHair=mat('grandpaHair',0x777a78);
+function grandpaPart(geo,material,x,y,z){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;grandpaRoot.add(m);return m;}
+grandpaPart(new THREE.CylinderGeometry(.3,.42,1.3,12),grandpaCoat,0,.95,0);
+grandpaPart(new THREE.SphereGeometry(.29,14,12),grandpaSkin,0,1.78,0);
+grandpaPart(new THREE.SphereGeometry(.3,12,10),grandpaHair,0,1.98,-.04);
+for(const x of [-.17,.17])grandpaPart(new THREE.CylinderGeometry(.075,.09,.68,8),grandpaCoat,x,.38,0);
+for(const x of [-.34,.34])grandpaPart(new THREE.CylinderGeometry(.07,.09,.62,8),grandpaSkin,x,1.12,0).rotation.z=x<0?-.18:.18;
+grandpaRoot.position.set(12,0,-6.4);
+const grandpaAI={enabled:false,speed:1.55,state:'patrol',waypoint:0,floor:0};
+const grandpaRoute=[[-12,-6.4],[-6,-6.4],[0,-6.4],[6,-6.4],[12,-6.4],[12,0],[6,0],[0,0],[-6,0],[-12,0]].map(([x,z])=>new THREE.Vector3(x,0,z));
+function setGrandpaState(state){if(grandpaAI.state!==state){grandpaAI.state=state;if(state==='chase')playThreatCue('grandpa');}}
+function updateGrandpa(dt){
+ if(!grandpaAI.enabled||dayState.mode!=='playing'||document.getElementById('start').style.display==='grid')return;
+ const p=grandpaRoot.position;
+ if(grandpaAI.waypoint>=grandpaRoute.length)grandpaAI.waypoint=0;
+ const target=player.floor===0?grandpaRoute[grandpaAI.waypoint]:new THREE.Vector3(11,0,0);
+ const dx=player.pos.x-p.x,dz=player.pos.z-p.z,dist=Math.hypot(dx,dz);
+ if(player.floor===grandpaAI.floor&&dist<10&&hasLineOfSight(p,player.pos))setGrandpaState('chase');else if(grandpaAI.state==='chase')setGrandpaState('patrol');
+ const dest=grandpaAI.state==='chase'?player.pos:target;
+ const vx=dest.x-p.x,vz=dest.z-p.z,len=Math.hypot(vx,vz);
+ if(len>.25){const step=Math.min(len,(grandpaAI.state==='chase'?3.8:1.55)*dt);const mx=vx/len*step,mz=vz/len*step;
+  const blocked=(x,z)=>wallColliders.some(c=>x+.28>c.minX&&x-.28<c.maxX&&z+.28>c.minZ&&z-.28<c.maxZ&&p.y+1.7>c.minY&&p.y<c.maxY)||doorBlocksAt(x,z,p.y,.28);
+  if(!blocked(p.x+mx,p.z))p.x+=mx;if(!blocked(p.x,p.z+mz))p.z+=mz;grandpaRoot.rotation.y=Math.atan2(vx,vz);
+ }else if(grandpaAI.state==='patrol')grandpaAI.waypoint=(grandpaAI.waypoint+1)%grandpaRoute.length;
+ if(player.floor===grandpaAI.floor&&dist<1.0)capturePlayer();
+}
+
+const dayState={day:1,maxDays:5,mode:'playing',captureTimer:0,noiseTimer:0,lastNoise:new THREE.Vector3(),noiseRadius:0,extraDayUnlocked:false};
+let selectedPhotoPiece=null;
+let puzzleComplete=false;
+const grannyAI={state:'patrol',speed:1.55,waypoint:0,searchTimer:0,investigateTarget:new THREE.Vector3(),floor:0};
+const patrolRoute=[
+  [-12,0],[-12,6.4],[-12,0],[-6,0],[-6,-6.4],[-6,0],[0,0],[0,6.4],[0,0],
+  [6,0],[6,-6.4],[6,0],[12,0],[12,6.4],[12,0],[6,0],[0,0],[-6,0]
+].map(([x,z])=>new THREE.Vector3(x,0,z));
+grannyRoot.position.set(-12,0,6.4);
+function setGrannyState(state){
+  const previous=grannyAI.state;grannyAI.state=state;
+  if(state!==previous&&(state==='chase'||state==='investigate'))playThreatCue('granny');
+  const speeds={patrol:1.55,investigate:2.25,chase:3.8,search:2.0,capture:0};
+  if(speeds[state]!==undefined)grannyAI.speed=(difficulty==='slow'?speeds[state]*.42:speeds[state]);
+  const labels={patrol:'Devriye',investigate:'Sesi araştırıyor',chase:'Kovalıyor',search:'Arıyor',capture:'Yakaladı'};
+  const el=document.getElementById('grannyState');
+  if(el)el.textContent='Granny: '+(labels[state]||state);
+}
+function updateDayLabel(){
+  document.getElementById('dayLabel').textContent=`Gün: ${dayState.day} / ${dayState.maxDays}`+
+    (dayState.extraDayUnlocked?' · EKSTRA GÜN AÇIK':'');
+}
+updateDayLabel();
+function showDayPanel(title,message,buttonText){
+  document.getElementById('dayTitle').textContent=title;
+  document.getElementById('dayMessage').textContent=message;
+  document.getElementById('dayContinue').textContent=buttonText;
+  document.getElementById('dayPanel').style.display='block';
+}
+function resetForNextDay(){
+  dayState.mode='playing';dayState.captureTimer=0;
+  player.floor=0;player.pos.set(0,0,13.15);player.yaw=0;player.pitch=0;
+  document.getElementById('floor').textContent='Kat: Zemin';
+  grannyAI.floor=0;grannyAI.waypoint=0;grannyAI.searchTimer=0;setGrannyState('patrol');
+  grannyRoot.position.set(-12,0,6.4);grannyRoot.rotation.y=0;grandpaRoot.position.set(12,0,-6.4);grandpaAI.waypoint=0;grandpaAI.state='patrol';
+  dayState.noiseRadius=0;dayState.noiseTimer=0;
+  updateDayLabel();
+  document.getElementById('dayPanel').style.display='none';
+  saveGame(false);
+  if(isMobileControlMode())showTouchControls(true);else renderer.domElement.requestPointerLock?.();
+}
+function capturePlayer(){
+  if(dayState.mode!=='playing')return;
+  dayState.mode='captured';playThreatCue('granny');document.exitPointerLock();
+  setGrannyState('capture');
+  if(dayState.day===5&&dayState.extraDayUnlocked){
+    showDayPanel('6. GÜN AÇILDI','Fotoğrafın sırrı sana bir ekstra gün kazandırdı. Son şansın başladı.','6. GÜNE GEÇ');
+    dayState.mode='bonusUnlocked';
+  }else if(dayState.day>=dayState.maxDays){
+    dayState.mode='gameover';
+    showDayPanel(dayState.day===6?'ÖZEL FİNAL KAYBEDİLDİ':'GAME OVER',
+      dayState.day===6?'Ekstra günün de sona erdi. Malikânenin sırrını öğrendin ama kaçış fırsatını kaçırdın.':'Beşinci gün sona erdi. Fotoğrafı tamamlamadığın için ekstra gün açılamadı.',
+      'ANA MENÜ');
+  }else{
+    showDayPanel('YAKALANDIN',`${dayState.day}. gün sona erdi. ${dayState.day+1}. gün başlıyor.`, 'SONRAKİ GÜN');
+  }
+  saveGame(false);
+}
+document.getElementById('dayContinue').addEventListener('click',()=>{
+  if(dayState.mode==='gameover'){
+    document.getElementById('start').style.display='grid';
+    document.getElementById('dayPanel').style.display='none';
+    dayState.mode='gameover';
+  }else if(dayState.mode==='puzzleUnlocked'){
+    dayState.mode='playing';
+    document.getElementById('dayPanel').style.display='none';
+    saveGame(false);
+    if(isMobileControlMode())showTouchControls(true);else renderer.domElement.requestPointerLock?.();
+  }else if(dayState.mode==='bonusUnlocked'){
+    dayState.day=6;dayState.maxDays=6;resetForNextDay();
+  }else{
+    dayState.day++;resetForNextDay();
+  }
+});
+
+function updateGranny(dt){
+  if(difficulty==='easy'||dayState.mode!=='playing'||escapeState.open||
+     document.getElementById('start').style.display==='grid'||
+     document.getElementById('puzzleModal').style.display==='grid'||
+     document.getElementById('keypad').style.display==='grid'||
+     document.getElementById('win').style.display==='grid')return;
+  const gp=grannyRoot.position;
+  const sameFloor=grannyAI.floor===player.floor;
+  const dx=player.pos.x-gp.x,dz=player.pos.z-gp.z;
+  const distance=Math.hypot(dx,dz);
+  const playerMoving=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||Math.abs(touchInput.x)>.1||Math.abs(touchInput.y)>.1;
+  // Moving creates periodic footstep noise. A stationary player is much harder to locate.
+  if(playerMoving){
+    dayState.noiseTimer-=dt;
+    if(dayState.noiseTimer<=0){dayState.lastNoise.copy(player.pos);dayState.noiseRadius=15*player.noiseFactor;dayState.noiseTimer=.38;}
+  }
+  const noiseDistance=sameFloor?Math.hypot(dayState.lastNoise.x-gp.x,dayState.lastNoise.z-gp.z):999;
+  const hearsPlayer=sameFloor&&dayState.noiseRadius>0&&noiseDistance<dayState.noiseRadius;
+  const seesPlayer=sameFloor&&distance<9.5&&hasLineOfSight(gp,player.pos);
+  if(seesPlayer){setGrannyState('chase');}
+  else if(hearsPlayer&&grannyAI.state!=='chase'){
+    setGrannyState('investigate');grannyAI.investigateTarget.copy(dayState.lastNoise);
+  }else if(sameFloor&&grannyAI.state==='chase'&&!seesPlayer){setGrannyState('search');grannyAI.searchTimer=3.5;grannyAI.investigateTarget.copy(player.pos);}
+  let target;
+  if(!sameFloor){
+    // Granny walks to the central staircase before changing floors.
+    const stair=new THREE.Vector3(11,gp.y,0);
+    if(Math.abs(gp.z)>2.2) target=new THREE.Vector3(gp.x,gp.y,0);
+    else {
+      const sd=Math.hypot(gp.x-stair.x,gp.z-stair.z);
+      if(sd<1.0){grannyAI.floor=player.floor;gp.y=player.floor*3.8;}
+      else target=stair;
+    }
+  }else if(grannyAI.state==='patrol'){
+    target=patrolRoute[grannyAI.waypoint];
+    if(Math.hypot(target.x-gp.x,target.z-gp.z)<.65)grannyAI.waypoint=(grannyAI.waypoint+1)%patrolRoute.length;
+  }else if(sameFloor&&grannyAI.state==='investigate'){
+    target=grannyAI.investigateTarget;
+    if(Math.hypot(target.x-gp.x,target.z-gp.z)<.8){setGrannyState('search');grannyAI.searchTimer=2.8;}
+  }else if(sameFloor&&grannyAI.state==='search'){
+    grannyAI.searchTimer-=dt;
+    target=grannyAI.investigateTarget;
+    if(grannyAI.searchTimer<=0){setGrannyState('patrol');grannyAI.waypoint=(grannyAI.waypoint+1)%patrolRoute.length;}
+  }else if(sameFloor&&grannyAI.state==='chase'){
+    const roomX=Math.max(-12,Math.min(12,Math.round(player.pos.x/6)*6));
+    if(Math.abs(gp.z)>2.2)target=new THREE.Vector3(gp.x,gp.y,0);
+    else if(Math.abs(gp.x-roomX)>1.0)target=new THREE.Vector3(roomX,gp.y,0);
+    else if(Math.abs(player.pos.z)>2.2)target=new THREE.Vector3(roomX,gp.y,Math.sign(player.pos.z)*2.7);
+    else target=player.pos;
+  }else return;
+  if(target){
+    const vx=target.x-gp.x,vz=target.z-gp.z,len=Math.hypot(vx,vz);
+    if(len>.04){
+      const step=Math.min(len,grannyAI.speed*dt),mx=vx/len*step,mz=vz/len*step;
+      // Axis-separated wall checks keep Granny inside the mansion instead of passing through partitions.
+      const rr=.28;
+      function blockedAt(x,z){return wallColliders.some(c=>gp.y+1.7>c.minY&&gp.y<c.maxY&&x+rr>c.minX&&x-rr<c.maxX&&z+rr>c.minZ&&z-rr<c.maxZ)||doorBlocksAt(x,z,gp.y,rr);}
+      for(const door of interactables){
+        if(door.kind==='door'&&!door.open&&Math.abs(gp.y-door.y)<.8&&Math.hypot(gp.x-door.x,gp.z-door.z)<1.05){
+          door.open=true;door.pivot.rotation.y=door.side*Math.PI/2;
+        }
+      }
+      if(!blockedAt(gp.x+mx,gp.z))gp.x+=mx;
+      if(!blockedAt(gp.x,gp.z+mz))gp.z+=mz;
+      grannyRoot.rotation.y=Math.atan2(vx,vz);
+    }
+  }
+  if(sameFloor&&distance<1.05)capturePlayer();
+}
+
+// Player collision: horizontal AABB tests against walls and large furniture.
+const player={pos:new THREE.Vector3(0,0,13.15),yaw:0,pitch:0,speed:5.2,radius:.34,height:1.7,floor:0,noiseFactor:1};
+camera.position.set(player.pos.x,player.pos.y+1.62,player.pos.z);
+const keys={};
+let locked=false, flashlightOn=false;
+const touchInput={x:0,y:0,run:false,lookPointer:null,lastX:0,lastY:0};
+let joystickPointer=null;
+const flashlight=new THREE.SpotLight(0xfff1d2,65,24,Math.PI/7,.35,1.4);
+flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);
+camera.add(flashlight);camera.add(flashlight.target);scene.add(camera);
+
+function doorBlocksAt(x,z,y,radius=.34){
+  for(const door of interactables){
+    if(door.kind!=='door'||door.open||y+1.7<door.y||y>door.y+2.16)continue;
+    const half=(door.width||1.4)/2+.04;
+    if(x+radius>door.x-half&&x-radius<door.x+half&&z+radius>door.z-.16&&z-radius<door.z+.16)return true;
+  }
+  return false;
+}
+function hasLineOfSight(from,to){
+  const dx=to.x-from.x,dz=to.z-from.z,steps=Math.max(2,Math.ceil(Math.hypot(dx,dz)/.28));
+  for(let i=1;i<steps;i++){
+    const x=from.x+dx*i/steps,z=from.z+dz*i/steps;
+    if(wallColliders.some(c=>x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ&&from.y+1.25>c.minY&&from.y+1.25<c.maxY))return false;
+    if(doorBlocksAt(x,z,from.y,.02))return false;
+  }
+  return true;
+}
+function collides(x,z){
+  const r=player.radius;
+  for(const c of colliders){
+    if(player.pos.y+player.height<c.minY || player.pos.y>c.maxY)continue;
+    if(x+r>c.minX&&x-r<c.maxX&&z+r>c.minZ&&z-r<c.maxZ)return true;
+  }
+  return doorBlocksAt(x,z,player.pos.y,r);
+}
+function setFloor(n){
+  player.floor=n;player.pos.y=n*3.8;
+  document.getElementById('floor').textContent='Kat: '+(n===0?'Zemin':'Birinci');
+}
+function nearestInteractable(){
+  let best=null,dist=2.5;
+  for(const it of interactables){
+    const d=Math.hypot(player.pos.x-it.position.x,player.pos.z-it.position.z);
+    const vertical=Math.abs(player.pos.y-it.position.y);
+    if(d<dist && vertical<2.8){best=it;dist=d;}
+  }
+  return best;
+}
+function openKeypad(){
+  document.exitPointerLock();
+  document.getElementById('keypad').style.display='grid';
+  document.getElementById('codeInput').value='';
+  document.getElementById('result').textContent='';
+  document.getElementById('codeInput').focus();
+}
+function tryCode(){
+  const value=document.getElementById('codeInput').value.trim();
+  if(value===secretCode){
+    escapeState.codeUnlocked=true;
+    escapeState.open=true;playUnlock();
+    leftGate.rotation.y=-Math.PI/1.9;
+    rightGate.rotation.y=Math.PI/1.9;
+    document.getElementById('keypad').style.display='none';
+    document.getElementById('winTitle').textContent=dayState.day===6?'GERÇEK FİNAL · 6. GÜN':'KAÇIŞ BAŞARILI';
+    document.getElementById('winMessage').textContent=dayState.day===6?
+      'Aile fotoğrafını tamamladın, ekstra günü kazandın ve ORION ESTATE’in sırrını çözerek kaçtın. Özel final tamamlandı!':
+      'İki kilidi de açtın ve ORION ESTATE’ten çıktın.';
+    document.getElementById('win').style.display='grid';
+    document.getElementById('hint').textContent='Kaçış kapısı açıldı!';
+    saveGame(false);
+  }else{
+    document.getElementById('result').textContent='Şifre yanlış. Notu envanterinden incele.';
+  }
+}
+document.getElementById('codeInput').addEventListener('input',e=>{
+  e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);
+});
+document.getElementById('codeInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter')tryCode();
+});
+document.getElementById('submitCode').addEventListener('click',tryCode);
+document.getElementById('closeCode').addEventListener('click',()=>{
+  document.getElementById('keypad').style.display='none';
+});
+document.getElementById('winClose').addEventListener('click',()=>{
+  document.getElementById('win').style.display='none';
+});
+function interact(){
+  const it=nearestInteractable();
+  if(!it)return;
+  if(it.kind==='pickup'){
+    addToInventory(it);playPickup();collectedPickupIds.add(it.id);
+    scene.remove(it.object);
+    interactables.splice(interactables.indexOf(it),1);
+    document.getElementById('hint').textContent=it.name+' toplandı.';
+    saveGame(false);
+  }else if(it.kind==='photoPiece'){
+    photoPiecesFound.add(it.id);playPickup();collectedPickupIds.add(it.id);updatePhotoCounter();
+    scene.remove(it.object);interactables.splice(interactables.indexOf(it),1);
+    document.getElementById('hint').textContent=`Fotoğraf parçası bulundu: ${photoPiecesFound.size}/6`;
+    saveGame(false);
+  }else if(it.kind==='photoBoard'){
+    openPuzzle();
+  }else if(it.kind==='door'){
+    it.open=!it.open;
+    it.pivot.rotation.y=it.open?it.side*Math.PI/2:0;playDoorCreak(it.open);
+    saveGame(false);
+  }else if(it.kind==='stairs'){
+    setFloor(player.floor===0?1:0);
+    player.pos.set(11,player.floor*3.8,0);
+  }else if(it.kind==='exit'){
+    if(!escapeState.padlockUnlocked){
+      if(selectedItemId==='brass_key'&&hasItem('brass_key')){
+        // Keep the key in inventory across days so the escape puzzle remains solvable.
+        escapeState.padlockUnlocked=true;playUnlock();
+        scene.remove(padlock);
+        document.getElementById('hint').textContent='Asma kilit açıldı. Şimdi şifre panelini çöz.';
+        saveGame(false);
+      }else{
+        document.getElementById('hint').textContent=hasItem('brass_key')?'Envanterden pirinç anahtarı seç ve tekrar E bas.':'Asma kilitli. Pirinç anahtarı malikânede ara.';
+      }
+    }else if(!escapeState.codeUnlocked){
+      if(!hasItem('code_note')){
+        document.getElementById('hint').textContent='Şifre paneli aktif. Önce odalardaki eski notu bul.';
+      }else{
+        openKeypad();
+      }
+    }
+  }
+}
+document.addEventListener('keydown',e=>{
+  const typing=e.target&&(['INPUT','TEXTAREA'].includes(e.target.tagName));
+  if(typing)return;
+  keys[e.code]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+  const overlayOpen=['keypad','win','puzzleModal'].some(id=>document.getElementById(id).style.display==='grid')||document.getElementById('dayPanel').style.display==='block';
+  if(!overlayOpen&&dayState.mode==='playing'&&e.code==='KeyF'){flashlightOn=!flashlightOn;flashlight.visible=flashlightOn;}
+  if(!overlayOpen&&dayState.mode==='playing'&&e.code==='KeyE')interact();
+  if(e.code==='KeyI'&&!overlayOpen){
+    const panel=document.getElementById('inventory');
+    panel.style.display=panel.style.display==='none'?'block':'none';
+  }
+  if((e.code==='KeyK'||e.code==='F5')&&!overlayOpen){e.preventDefault();saveGame(true);}
+});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;touchInput.x=touchInput.y=0;touchInput.run=false;});
+document.addEventListener('mousemove',e=>{
+  if(!locked||isMobileControlMode())return;
+  player.yaw-=e.movementX*.0022*gameSettings.sensitivity;
+  player.pitch-=e.movementY*.0022*gameSettings.sensitivity;
+  player.pitch=Math.max(-1.45,Math.min(1.45,player.pitch));
+});
+const start=document.getElementById('start');
+function toggleFlashlight(){flashlightOn=!flashlightOn;flashlight.visible=flashlightOn;}
+function clearTouchInputs(){touchInput.x=touchInput.y=0;touchInput.run=false;joystickPointer=null;const knob=document.getElementById('stickKnob');if(knob)knob.style.transform='translate(0px,0px)';document.querySelectorAll('#touchButtons button').forEach(b=>b.classList.remove('active'));}
+const stickBase=document.getElementById('stickBase'),stickKnob=document.getElementById('stickKnob'),lookPad=document.getElementById('lookPad');
+if(stickBase){
+ stickBase.addEventListener('pointerdown',e=>{if(!isMobileControlMode())return;e.preventDefault();joystickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);updateStick(e);},{passive:false});
+ stickBase.addEventListener('pointermove',e=>{if(e.pointerId===joystickPointer){e.preventDefault();updateStick(e);}},{passive:false});
+ const endStick=e=>{if(e.pointerId===joystickPointer){touchInput.x=touchInput.y=0;joystickPointer=null;stickKnob.style.transform='translate(0px,0px)';}};
+ stickBase.addEventListener('pointerup',endStick);stickBase.addEventListener('pointercancel',endStick);stickBase.addEventListener('lostpointercapture',endStick);
+}
+function updateStick(e){const r=stickBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,max=r.width*.34;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}touchInput.x=dx/max;touchInput.y=-dy/max;stickKnob.style.transform=`translate(${dx}px,${dy}px)`;}
+if(lookPad){
+ lookPad.addEventListener('pointerdown',e=>{if(!isMobileControlMode()||start.style.display!=='none')return;e.preventDefault();touchInput.lookPointer=e.pointerId;touchInput.lastX=e.clientX;touchInput.lastY=e.clientY;lookPad.setPointerCapture(e.pointerId);},{passive:false});
+ lookPad.addEventListener('pointermove',e=>{if(e.pointerId!==touchInput.lookPointer)return;e.preventDefault();const dx=e.clientX-touchInput.lastX,dy=e.clientY-touchInput.lastY;touchInput.lastX=e.clientX;touchInput.lastY=e.clientY;player.yaw+=dx*.004*gameSettings.sensitivity;player.pitch=Math.max(-1.45,Math.min(1.45,player.pitch-dy*.004*gameSettings.sensitivity));},{passive:false});
+ const endLook=e=>{if(e.pointerId===touchInput.lookPointer)touchInput.lookPointer=null;};lookPad.addEventListener('pointerup',endLook);lookPad.addEventListener('pointercancel',endLook);lookPad.addEventListener('lostpointercapture',endLook);
+}
+function bindTouchButton(id,down,up){const b=document.getElementById(id);if(!b)return;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.classList.add('active');down(e);b.setPointerCapture?.(e.pointerId);},{passive:false});const release=e=>{e.preventDefault();b.classList.remove('active');up?.(e);};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',()=>{b.classList.remove('active');up?.();});}
+bindTouchButton('touchInteract',()=>{if(dayState.mode==='playing')interact();});
+bindTouchButton('touchFlash',()=>toggleFlashlight());
+bindTouchButton('touchRun',()=>{touchInput.run=true;},()=>{touchInput.run=false;});
+bindTouchButton('touchMenu',()=>{clearTouchInputs();showTouchControls(false);document.getElementById('start').style.display='grid';showMenuPage('main');});
+window.addEventListener('contextmenu',e=>{if(isMobileControlMode())e.preventDefault();});
+document.addEventListener('pointerlockchange',()=>{
+  locked=document.pointerLockElement===renderer.domElement;
+  if(!locked)for(const key of Object.keys(keys))keys[key]=false;
+  const modalVisible=['keypad','win','puzzleModal'].some(id=>document.getElementById(id).style.display==='grid')||
+    document.getElementById('dayPanel').style.display==='block';
+  start.style.display=(locked||modalVisible||isMobileControlMode()&&dayState.mode==='playing'&&start.style.display==='none')?'none':'grid';
+  if(isMobileControlMode()&&start.style.display==='none'&&!modalVisible)showTouchControls(true);else if(modalVisible)showTouchControls(false);
+  if(!locked)document.getElementById('continueGame').disabled=!hasSave();
+});
+document.addEventListener('pointerdown',()=>{ensureAudio();applyAudioVolume();},{passive:true});
+document.addEventListener('click',(e)=>{
+  if(e.target===renderer.domElement&&!locked&&!isMobileControlMode()&&start.style.display==='none'&&
+     document.getElementById('puzzleModal').style.display!=='grid'&&
+     document.getElementById('keypad').style.display!=='grid'&&
+     document.getElementById('win').style.display!=='grid'&&
+     dayState.mode==='playing')renderer.domElement.requestPointerLock();
+});
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.04);
+  const ambienceTime=clock.elapsedTime;
+  for(const f of flickerLights)f.light.intensity=f.base*(.965+.035*Math.sin(ambienceTime*2.1+f.phase)+.012*Math.sin(ambienceTime*7.3+f.phase*2));
+  const modalOpen=document.getElementById('keypad').style.display==='grid'||
+                  document.getElementById('win').style.display==='grid'||
+                  document.getElementById('puzzleModal').style.display==='grid'||dayState.mode!=='playing'||
+                  document.getElementById('start').style.display==='grid';
+  const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
+  const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
+  let move=new THREE.Vector3();
+  const activeControls=!modalOpen&&(locked||isMobileControlMode())&&start.style.display==='none';
+  if(activeControls&&!isMobileControlMode()&&(keys.KeyW||keys.ArrowUp))move.add(forward);
+  if(activeControls&&!isMobileControlMode()&&(keys.KeyS||keys.ArrowDown))move.sub(forward);
+  if(activeControls&&!isMobileControlMode()&&(keys.KeyD||keys.ArrowRight))move.add(right);
+  if(activeControls&&!isMobileControlMode()&&(keys.KeyA||keys.ArrowLeft))move.sub(right);
+  if(activeControls){move.addScaledVector(right,touchInput.x);move.addScaledVector(forward,touchInput.y);}
+  if(move.lengthSq()>0){
+    const sprint=activeControls&&(keys.ShiftLeft||keys.ShiftRight||touchInput.run);
+    move.normalize().multiplyScalar(player.speed*(sprint?1.48:1)*dt);
+    const nx=player.pos.x+move.x,nz=player.pos.z+move.z;
+    const oldX=player.pos.x,oldZ=player.pos.z;
+    if(!collides(nx,player.pos.z))player.pos.x=nx;
+    if(!collides(player.pos.x,nz))player.pos.z=nz;
+    const travelled=Math.hypot(player.pos.x-oldX,player.pos.z-oldZ);
+    if(travelled>.001&&activeControls){
+      footstepClock-=dt;
+      if(footstepClock<=0){playFootstep();footstepClock=selectedCharacter==='scout'?.43:.52;}
+    }
+  }else footstepClock=0;
+  camera.position.set(player.pos.x,player.pos.y+1.62,player.pos.z);
+  camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+  if(dayState.noiseRadius>0)dayState.noiseRadius=Math.max(0,dayState.noiseRadius-dt*2.2);
+  updateGranny(dt);updateGrandpa(dt);
+  const target=nearestInteractable();
+  if(locked||isMobileControlMode()&&start.style.display==='none'){
+    let message=isMobileControlMode()?'Dokunmatik kontroller · Ekrandaki butonları kullan':'WASD / Oklar: Hareket · Shift: Koş · F: Fener · E: Etkileşim · I: Envanter · K: Kaydet';
+    if(target){
+      if(target.kind==='pickup')message=`E: ${target.name} · Topla`;
+      else if(target.kind==='door')message=`E: ${target.open?'Kapıyı kapat':'Kapıyı aç'}`;
+      else if(target.kind==='exit')message='E: Bahçe ana kapısını incele';
+      else if(target.kind==='photoBoard')message=`E: ${target.name}`;
+      else if(target.kind==='photoPiece')message=`E: ${target.name} · Topla`;
+      else message=`E: ${target.name}`;
+    }
+    document.getElementById('hint').textContent=message;
+  }else if(document.getElementById('keypad').style.display!=='grid'&&document.getElementById('win').style.display!=='grid'){
+    document.getElementById('hint').textContent='Başlamak için ekrana tıkla';
+  }
+  renderer.render(scene,camera);
+}
+applyGameConfig();
+animate();
+window.addEventListener('beforeunload',()=>saveGame(false));
+
+function resizeGame(){const w=Math.max(1,window.visualViewport?.width||innerWidth),h=Math.max(1,window.visualViewport?.height||innerHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,true);renderer.domElement.style.width='100vw';renderer.domElement.style.height='100dvh';applyGraphicsSettings();}
+addEventListener('resize',resizeGame);window.visualViewport?.addEventListener('resize',resizeGame);window.addEventListener('orientationchange',()=>setTimeout(resizeGame,120));
+applyControlMode();resizeGame();
+</script>
+</body>
+</html>
